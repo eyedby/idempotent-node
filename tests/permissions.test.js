@@ -68,3 +68,77 @@ test('Verified identity does not authorize action', () => {
     });
   });
 });
+
+test('Null state refuses safely', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', null), {
+      permitted: false,
+      reason: 'INVALID_STATE'
+    });
+  });
+});
+
+test('Array state refuses safely', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', []), {
+      permitted: false,
+      reason: 'INVALID_STATE'
+    });
+  });
+});
+
+test('Text state refuses safely', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', 'true'), {
+      permitted: false,
+      reason: 'INVALID_STATE'
+    });
+  });
+});
+
+test('Text credential cannot establish authority', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', {
+      credential_valid: 'true'
+    }), {
+      permitted: false,
+      reason: 'CREDENTIAL_REQUIRED'
+    });
+  });
+});
+
+test('Numeric credential cannot establish authority', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', {
+      credential_valid: 1
+    }), {
+      permitted: false,
+      reason: 'CREDENTIAL_REQUIRED'
+    });
+  });
+});
+
+test('Text proof cannot establish verification', () => {
+  withVoiceEnabled(() => {
+    assert.deepEqual(evaluatePermission('voice', {
+      credential_valid: true,
+      zk_proof_verified: 'true'
+    }), {
+      permitted: false,
+      reason: 'PROOF_REQUIRED'
+    });
+  });
+});
+
+test('Malformed applet configuration refuses safely', () => {
+  const previous = registry.applets.voice;
+  registry.applets.voice = null;
+  try {
+    assert.deepEqual(evaluatePermission('voice'), {
+      permitted: false,
+      reason: 'INVALID_APPLET_CONFIG'
+    });
+  } finally {
+    registry.applets.voice = previous;
+  }
+});
