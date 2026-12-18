@@ -1,0 +1,11 @@
+{
+  "name": "idempotent-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IDEMPOTENT BETA TEST ROUTINE",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
