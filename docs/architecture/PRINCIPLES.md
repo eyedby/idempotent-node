@@ -33,3 +33,16 @@ Date: 2026-12-18
 - Verify functionality before enabling applets.
 - Distinguish proposed designs from tested capabilities.
 - Maintain recoverable Git checkpoints.
+
+## Modularity and Independence
+- Support all, none or selected applet installations.
+- Maintain a shared, independently deployable NODE core.
+- Declare and verify applet dependencies.
+- Isolate applet permissions and data access.
+- Support independently developed applets through an SDK.
+- Support independent and proprietary implementations.
+- Require no mandatory KeepAIon hosting or account.
+- Require no mandatory GitHub or Protocol.Land service.
+- Support independent applet upgrades and testing.
+- Distinguish software licensing from Charter compliance.
+- Preserve reproducible and portable installations.
