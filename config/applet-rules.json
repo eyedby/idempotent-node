@@ -1,0 +1,27 @@
+{
+  "policy_version": "0.1.0",
+  "routine": "BETA TEST ROUTINE 002",
+  "default_action": "deny",
+  "applets": {
+    "consent": {
+      "enabled": false,
+      "credential_required": true,
+      "proof_required": true
+    },
+    "meter": {
+      "enabled": false,
+      "credential_required": true,
+      "proof_required": true
+    },
+    "licenses": {
+      "enabled": false,
+      "credential_required": true,
+      "proof_required": true
+    },
+    "voice": {
+      "enabled": false,
+      "credential_required": true,
+      "proof_required": true
+    }
+  }
+}
