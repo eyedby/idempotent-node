@@ -42,3 +42,10 @@ Authentication is not consent.
 Cooperation is not surrender.
 
 **Coming when it's tested and ready.**
+
+## BETA TEST ROUTINE 003 (development branch)
+
+Run `npm test` for the offline regression suite and `npm run beta` for the
+synthetic end-to-end smoke test. The existing HTTP server is unchanged.
+See [the test report and limits](docs/testing/BETA-003.md).
+No tokens are minted and no permanent publication occurs.
