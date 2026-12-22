@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow">
+<title>KeepAIon · IDEMPOTENT Control Panel · Beta 005</title>
+<style>
+:root{color-scheme:light;--ink:#1d2e36;--navy:#142b3a;--paper:#f8f5ee;--panel:#fffdf8;--line:#d8d4c8;--green:#175e4b;--red:#932f30;--amber:#805716;--muted:#53636b;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,select,input{font:inherit}button,select{min-height:44px}button{cursor:pointer;border:1px solid #a9b4b2;border-radius:6px;padding:10px 15px;color:var(--ink);background:#fffdf8;font-weight:650;text-align:left}button:hover:not(:disabled){background:#eaf1ea}button:disabled{opacity:.46;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a96b13;outline-offset:3px}a.skip{position:absolute;left:-1000px;top:5px}a.skip:focus{left:10px;z-index:100;background:white;color:black;padding:10px}.shell{max-width:1440px;margin:auto;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--navy);color:#f5f2e9;padding:32px 20px;display:flex;flex-direction:column;gap:26px}.brand{font:700 27px Georgia,serif;letter-spacing:.025em}.brand small{display:block;font:12px system-ui;letter-spacing:.18em;text-transform:uppercase;margin-top:8px;color:#b9ced2}.nav{display:grid;gap:7px}.nav button{color:#e4ebec;border-color:transparent;background:transparent;font-weight:550;padding:12px 14px}.nav button[aria-current="true"]{background:#dce9db;color:#173626;font-weight:750}.sidebar p{font-size:13px;color:#c1d0d1;margin:0}.main{padding:28px 38px 40px;min-width:0}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:18px}.eyebrow{font-size:12px;letter-spacing:.13em;font-weight:750;color:var(--muted)}h1,h2,h3,p{margin-top:0}h1{font:700 36px/1.15 Georgia,serif;margin:8px 0 0}h2{font:700 25px/1.2 Georgia,serif;margin-bottom:12px}h3{font-size:16px;margin-bottom:8px}.btn-primary{background:var(--green);color:white;border-color:var(--green)}.btn-primary:hover:not(:disabled){background:#104637}.session-button{min-width:156px;text-align:center}.banner{background:#f0e9d8;border:1px solid #dac79e;padding:13px 16px;margin:20px 0;color:#60481c;border-radius:6px;font-size:14px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.metric,.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:19px;min-width:0}.metric small{font-weight:650;color:var(--muted);display:block}.metric strong{font:700 26px/1.25 Georgia,serif;display:block;margin-top:7px}.metric span{font-size:12px;color:var(--muted)}.layout{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}.stack{display:grid;gap:16px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.quiet{color:var(--muted);font-size:14px}.status{font-weight:750;font-size:12px;border-radius:5px;background:#e8eee8;color:var(--green);padding:6px 9px;white-space:normal;overflow-wrap:anywhere}.status.warn{color:#724a09;background:#f6ead2}.status.bad{color:var(--red);background:#f7e1dd}.field{display:grid;gap:7px;margin:18px 0}label{font-weight:650}select{width:100%;max-width:100%;border:1px solid #a9b4b2;border-radius:6px;background:white;color:var(--ink);padding:8px}.rule{background:#f1f3ee;border-radius:6px;padding:14px;margin:14px 0}.rule strong{font-size:20px}progress{width:100%;height:12px;accent-color:var(--green)}.rule small{display:block;margin-top:6px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.checkbox{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-weight:500}.checkbox input{width:20px;height:20px;flex-shrink:0;accent-color:var(--green)}.notice{border-left:4px solid var(--green);padding:10px 12px;background:#eef4ee;margin:14px 0;overflow-wrap:anywhere}.notice.warn{border-color:var(--amber);background:#fff1d4}.notice.bad{border-color:var(--red);background:#f9e8e4}.statrow{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e3db;padding:11px 0}.statrow:last-child{border-bottom:0}.statrow strong{text-align:right}.details{margin-top:16px}.details summary{font-weight:700;cursor:pointer;min-height:30px}.test-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.test-actions button{font-size:13px}.test-results{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f3ee;padding:12px;border-radius:5px;max-height:300px;overflow:auto}footer{font-size:13px;color:var(--muted);margin-top:20px} [hidden]{display:none!important}
+@media(max-width:950px){.shell{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding:23px 14px}.main{padding:23px}.layout{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:12px}.metric strong{font-size:22px}}
+@media(max-width:650px){.shell{display:block}.sidebar{padding:19px;gap:12px}.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.nav button{padding:8px}.sidebar p{display:none}.main{padding:18px}.top{align-items:flex-start;flex-wrap:wrap}.metrics{grid-template-columns:1fr 1fr}.metrics .metric:last-child{grid-column:1/-1}.card{padding:16px}h1{font-size:30px}.session-button{width:100%}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to control panel</a>
+<div class="shell">
+<aside class="sidebar"><div class="brand">KeepAIon<small>IDEMPOTENT</small></div><nav class="nav" aria-label="Applets" id="nav"></nav><p>Truce, Not Surrender.<br>Control remains with the user.</p></aside>
+<main class="main" id="main">
+<header class="top"><div><div class="eyebrow">BETA TEST ROUTINE 005 · CONTROL PANEL</div><h1>Private workspace</h1></div><button class="btn-primary session-button" id="toggle" type="button" aria-pressed="false">Connect · OFF</button></header>
+<div class="banner"><strong>Simulation only.</strong> No real wallet, ZKP, tokens, blockchain writes or NODE connection. All allowances below are fictional and reset on reload.</div>
+<section class="metrics" aria-label="Connection overview">
+<div class="metric"><small>Private session</small><strong id="session-status">Disconnected</strong><span id="ttl">No active authority</span></div>
+<div class="metric"><small>AMOK</small><strong id="amok">Not verified</strong><span>Simulated credential</span></div>
+<div class="metric"><small>My Meter</small><strong id="meter-status">On</strong><span>Local simulation counts only</span></div>
+</section>
+<div class="layout">
+<div class="stack">
+<section class="card"><div class="card-head"><h2 id="applet-name">My Voice</h2><span class="status" id="decision">DISCONNECTED</span></div><p class="quiet" id="applet-description"></p>
+<div class="field"><label for="operation">Select function</label><select id="operation"></select></div>
+<div class="rule"><div class="card-head"><strong id="remaining">—</strong><span class="quiet" id="cost">—</span></div><progress id="progress" value="0" max="1" aria-label="Allowance consumed"></progress><small id="rule-text"></small></div>
+<p class="quiet" id="conditions"></p>
+<div class="actions"><button id="prepare" class="btn-primary" disabled>Review authorization</button><button id="cancel" hidden>Cancel</button></div>
+<div id="approval" hidden><label class="checkbox"><input id="consent" type="checkbox"> <span>I approve this simulated operation and its stated allowance cost.</span></label><button class="btn-primary" id="execute" disabled>Authorize and execute</button></div>
+<div class="notice" id="result" role="status" aria-live="polite">Connect to begin a private session.</div>
+<button id="reconcile" hidden>Complete simulated reconciliation</button>
+</section>
+<section class="card"><div class="card-head"><h2>Scenario controls</h2></div><p class="quiet">Generate synthetic faults and exercise the interface. These controls do not send requests.</p>
+<div class="test-actions"><button id="burst">Simulate rapid attempts</button><button id="expire">Expire session</button><button id="outside">Present key outside session</button><button id="suspend">Suspend security</button><button id="resume">Resume security</button><button id="reset">Reset sandbox</button></div>
+<details class="details"><summary>Automated checks</summary><p class="quiet">Run an independent test fixture without changing the displayed session.</p><button id="selftest">Run checks</button><pre class="test-results" id="test-results" hidden></pre></details>
+</section>
+</div>
+<div class="stack">
+<section class="card"><h2>My Meter</h2><p class="quiet">Operation-neutral counts; no wallet IDs, activity history, or request contents.</p><button id="meter" aria-pressed="true">Turn meter off</button>
+<div class="statrow"><span>Attempts</span><strong id="attempts">0</strong></div><div class="statrow"><span>Accepted</span><strong id="accepted">0</strong></div><div class="statrow"><span>Refused / throttled</span><strong id="refused">0</strong></div><div class="statrow"><span>Pending reconciliation</span><strong id="pending">0</strong></div><div class="statrow"><span>Completed</span><strong id="completed">0</strong></div>
+</section>
+<section class="card"><h2>Status &amp; alerts</h2><div class="notice" id="alert" role="status" aria-live="polite">Private connection is off.</div><div class="statrow"><span>Security</span><strong id="security">Normal</strong></div><div class="statrow"><span>Session scope</span><strong id="scope">None</strong></div><div class="statrow"><span>Network activity</span><strong>None initiated</strong></div></section>
+<section class="card"><h2>Browser diagnostic</h2><div class="statrow"><span>Delivery</span><strong id="delivery">—</strong></div><div class="statrow"><span>Secure context</span><strong id="secure">—</strong></div><div class="statrow"><span>Initial page load</span><strong id="load">—</strong></div><p class="quiet">Navigation timing is browser-reported, not a Solana or AR.IO transaction measurement.</p></section>
+</div></div>
+<footer>No third-party scripts, analytics, cookies or persistent browser storage. Closing or reloading clears this simulation. This page cannot enforce private-server, wallet or network permissions.</footer>
+</main></div>
+<script>
+'use strict';
+const POLICY = Object.freeze({
+  voice: {name:'My Voice', desc:'Governance participation and arbitration.', ops:{vote:{name:'Cast a ballot',limit:3,cost:1,unit:'ballot credits',reconcile:true}, arbitration:{name:'Submit arbitration request',limit:2,cost:1,unit:'requests',reconcile:true}}},
+  consent:{name:'My Consent',desc:'Review and authorize scoped disclosures.',ops:{grant:{name:'Grant limited consent',limit:5,cost:1,unit:'authorizations'},revoke:{name:'Withdraw consent',limit:5,cost:1,unit:'authorizations'}}},
+  meter:{name:'My Meter',desc:'Local monitoring and diagnostic permissions.',ops:{report:{name:'Prepare aggregate report',limit:5,cost:1,unit:'reports'}}},
+  licenses:{name:'My Licenses',desc:'Defined creative usage rights.',ops:{license:{name:'Accept license terms',limit:3,cost:1,unit:'licenses',reconcile:true}}},
+  opportunity:{name:'My Opportunity',desc:'Participate in negotiated commercial offers.',ops:{offer:{name:'Submit commercial offer',limit:5,cost:1,unit:'offers',reconcile:true},purchase:{name:'Accept offer',limit:100,cost:25,unit:'simulated TOKE',reconcile:true}}},
+  perks:{name:'PERKS',desc:'Funded rewards and authorized expenditures.',ops:{reward:{name:'Claim eligible reward',limit:1,cost:1,unit:'claims',reconcile:true},gift:{name:'Gift to verified recipient',limit:100,cost:20,unit:'simulated TOKE',reconcile:true},fund:{name:'Contribute to project',limit:100,cost:50,unit:'simulated TOKE',reconcile:true}}},
+  creative:{name:'4DNFT',desc:'Creative licensing and tokenization simulation.',ops:{create:{name:'Prepare creative record',limit:3,cost:1,unit:'records',reconcile:true}}}
+});
+Object.values(POLICY).forEach(a=>{Object.values(a.ops).forEach(Object.freeze);Object.freeze(a.ops);Object.freeze(a)});
+function makeEngine(now=Date.now){
+  let session=null, seq=0, selection=null, prepared=null, suspended=false, meter=true, used={}, recent=[], cooldown=0, pending=0, completed=0;
+  let counters={attempts:0,accepted:0,refused:0};
+  const count=key=>{if(meter)counters[key]++};
+  const end=()=>{session=null;prepared=null;selection=null;recent=[]};
+  function check(){if(session && session.expiry<=now())end();return !!session}
+  function connect(){if(suspended)return 'SECURITY_SUSPENDED';if(check())return 'READY';session={id:++seq,expiry:now()+300000};prepared=null;return 'READY'}
+  function select(a,o){prepared=null;if(!Object.hasOwn(POLICY,a)||!Object.hasOwn(POLICY[a].ops,o)){selection=null;return false}selection={a,o};return true}
+  function rule(){if(!selection)return null;const p=POLICY[selection.a].ops[selection.o],key=selection.a+':'+selection.o;return {...p,key,remaining:p.limit-(used[key]||0)}}
+  function state(){if(suspended)return 'SECURITY_SUSPENDED';if(!check())return 'SESSION_REQUIRED';if(now()<cooldown)return 'THROTTLED';const r=rule();if(!r)return 'SELECT_FUNCTION';if(r.remaining<r.cost)return 'THRESHOLD_REACHED';return r.remaining<=2*r.cost?'LIMIT_APPROACHING':'READY'}
+  const allowed=s=>s==='READY'||s==='LIMIT_APPROACHING';
+  function review(){const s=state();if(!allowed(s))return s;prepared={id:session.id,key:rule().key};return 'AUTHORIZATION_REQUIRED'}
+  function execute(consent){
+    count('attempts');const deny=s=>{count('refused');return s};
+    const s=state();if(!allowed(s))return deny(s);
+    recent=recent.filter(t=>now()-t<4000);recent.push(now());
+    if(recent.length>3){cooldown=now()+10000;prepared=null;return deny('THROTTLED')}
+    if(!prepared||prepared.id!==session.id||prepared.key!==rule().key||consent!==true)return deny('AUTHORIZATION_REQUIRED');
+    const r=rule();prepared=null;used[r.key]=(used[r.key]||0)+r.cost;count('accepted');if(r.reconcile)pending++;
+    return r.reconcile?'RECONCILIATION_PENDING':'COMPLETE';
+  }
+  function reconcile(){if(!check()||pending===0)return 'NO_RECONCILIATION';pending--;completed++;return 'COMPLETE'}
+  return {connect,end,select,rule,state,review,execute,reconcile, cancel:()=>{prepared=null},expire:()=>{end()},suspend:()=>{suspended=true;end()},resume:()=>{suspended=false},toggleMeter:()=>{meter=!meter},snapshot:()=>({active:check(),ttl:session?Math.max(0,session.expiry-now()):0,suspended,meter,counts:{...counters},pending,completed,prepared:!!prepared,scope:selection?.a||null})}
+}
+let e=makeEngine(), app='voice', op='vote', message='Connect to begin a private session.', tone='';
+const $=id=>document.getElementById(id);
+const human=s=>s.split('_').join(' ');
+function tell(m,t=''){message=m;tone=t;render()}
+function options(){const a=POLICY[app];$('applet-name').textContent=a.name;$('applet-description').textContent=a.desc;$('operation').replaceChildren(...Object.entries(a.ops).map(([key,r])=>{const el=document.createElement('option');el.value=key;el.textContent=r.name;return el}));$('operation').value=op;for(const b of $('nav').children)b.setAttribute('aria-current',String(b.dataset.app===app));e.select(app,op);$('consent').checked=false}
+function choose(a){app=a;op=Object.keys(POLICY[a].ops)[0];options();tell('Function selected. Review its conditions before execution.')}
+for(const [a,p] of Object.entries(POLICY)){const b=document.createElement('button');b.type='button';b.dataset.app=a;b.textContent=p.name;b.addEventListener('click',()=>choose(a));$('nav').append(b)}
+function render(){
+  let q=e.snapshot();if(q.active&&!q.scope){e.select(app,op);q=e.snapshot()}
+  if(!e.rule())e.select(app,op);
+  const r=e.rule();const s=e.state();
+  $('session-status').textContent=q.active?'Connected':'Disconnected';$('ttl').textContent=q.active?'Expires in '+Math.ceil(q.ttl/1000)+' seconds':'No active authority';
+  $('amok').textContent=q.active?'Verified':'Not verified';$('toggle').textContent=q.active?'Disconnect · ON':'Connect · OFF';$('toggle').setAttribute('aria-pressed',String(q.active));$('toggle').disabled=q.suspended;
+  $('meter-status').textContent=q.meter?'On':'Off';$('meter').textContent=q.meter?'Turn meter off':'Turn meter on';$('meter').setAttribute('aria-pressed',String(q.meter));
+  $('remaining').textContent=r.remaining+' / '+r.limit;$('cost').textContent='Cost: '+r.cost+' '+r.unit;$('progress').max=r.limit;$('progress').value=r.limit-r.remaining;$('rule-text').textContent=r.unit+' remaining · illustrative limit';
+  $('conditions').textContent='Requires active session, scoped approval and sufficient allowance.'+(r.reconcile?' Produces a pending simulated reconciliation.':'');
+  $('decision').textContent=human(q.prepared&&['READY','LIMIT_APPROACHING'].includes(s)?'AUTHORIZATION_REQUIRED':s);$('decision').className='status '+(s==='READY'?'':s==='SECURITY_SUSPENDED'||s==='SESSION_REQUIRED'?'bad':'warn');
+  const ready=['READY','LIMIT_APPROACHING'].includes(s);$('prepare').disabled=!ready||q.prepared;$('approval').hidden=!q.prepared||!ready;$('cancel').hidden=!q.prepared;$('execute').disabled=!ready||!q.prepared||!$('consent').checked;
+  $('reconcile').hidden=!(q.pending>0&&q.active);$('result').textContent=message;$('result').className='notice '+tone;
+  for(const k of ['attempts','accepted','refused'])$(k).textContent=q.counts[k];
+  $('pending').textContent=q.pending;$('completed').textContent=q.completed;$('security').textContent=q.suspended?'Suspended':s==='THROTTLED'?'Throttled':'Normal';$('scope').textContent=q.active?POLICY[app].name:'None';
+  $('alert').textContent=s==='SESSION_REQUIRED'?'Private connection is off or expired.':s==='THRESHOLD_REACHED'?'User threshold reached for the selected function.':s==='LIMIT_APPROACHING'?'Selected function is approaching its allowance limit.':s==='THROTTLED'?'Speedy Gonzales: simulated execution throttled.':s==='SECURITY_SUSPENDED'?'New private sessions suspended.':q.pending?'Reconciliation pending.':'No active alarm.';
+  $('alert').className='notice '+(s==='SECURITY_SUSPENDED'?'bad':['THRESHOLD_REACHED','LIMIT_APPROACHING','THROTTLED','SESSION_REQUIRED'].includes(s)?'warn':'')
+}
+$('toggle').onclick=()=>{if(e.snapshot().active){e.end();$('consent').checked=false;tell('Private session ended. Temporary authorization cleared.')}else{const s=e.connect();options();tell(s==='READY'?'Simulated AMOK verified. Select a function.':human(s),'')}};
+$('operation').onchange=()=>{op=$('operation').value;e.select(app,op);$('consent').checked=false;tell('Function selected. Review authorization.')};
+$('prepare').onclick=()=>{const s=e.review();$('consent').checked=false;tell(s==='AUTHORIZATION_REQUIRED'?'Review the selected function and confirm.':human(s),'')};
+$('cancel').onclick=()=>{e.cancel();$('consent').checked=false;tell('Authorization cancelled.')};
+$('consent').onchange=render;
+$('execute').onclick=()=>{const s=e.execute($('consent').checked);$('consent').checked=false;tell(human(s),['COMPLETE','RECONCILIATION_PENDING'].includes(s)?'':'warn')};
+$('reconcile').onclick=()=>tell(human(e.reconcile()));
+$('meter').onclick=()=>{e.toggleMeter();render()};
+$('burst').onclick=()=>{if(!e.snapshot().active){tell('Connect first to simulate rapid attempts.','warn');return}e.cancel();for(let i=0;i<4;i++)e.execute(false);tell('Rapid unauthorized attempts tested: '+human(e.state()),'warn')};
+$('expire').onclick=()=>{e.expire();$('consent').checked=false;tell('Session expired. Reconnect to continue.','warn')};
+$('outside').onclick=()=>{e.end();tell('Valid-key replay outside session: '+human(e.execute(true)),'warn')};
+$('suspend').onclick=()=>{e.suspend();tell('Security suspension applied.','bad')};
+$('resume').onclick=()=>{e.resume();tell('Security restored. Reconnect to continue.')};
+$('reset').onclick=()=>{e.end();e=makeEngine();options();tell('Sandbox reset. No real balances changed.')};
+function selftest(){
+ let t=0;const make=()=>makeEngine(()=>t), out=[];function test(name,fn){try{if(!fn())throw Error();out.push('PASS  '+name)}catch{out.push('FAIL  '+name)}}
+ test('Disconnected execution denied',()=>make().execute(true)==='SESSION_REQUIRED');
+ test('Valid session without scoped approval denied',()=>{const a=make();a.connect();a.select('voice','vote');return a.execute(true)==='AUTHORIZATION_REQUIRED'});
+ test('Consent required',()=>{const a=make();a.connect();a.select('voice','vote');a.review();return a.execute(false)==='AUTHORIZATION_REQUIRED'});
+ test('Selected function has independent limits',()=>{const a=make();a.connect();a.select('voice','vote');a.review();a.execute(true);a.select('voice','arbitration');return a.rule().remaining===2});
+ test('Consumed approval cannot be replayed',()=>{const a=make();a.connect();a.select('voice','vote');a.review();a.execute(true);return a.execute(true)==='AUTHORIZATION_REQUIRED'});
+ test('Threshold refuses overspend',()=>{const a=make();a.connect();a.select('voice','vote');for(let i=0;i<3;i++){a.review();a.execute(true)}return a.state()==='THRESHOLD_REACHED'&&a.execute(true)==='THRESHOLD_REACHED'});
+ test('Scope change invalidates approval',()=>{const a=make();a.connect();a.select('voice','vote');a.review();a.select('perks','gift');return a.execute(true)==='AUTHORIZATION_REQUIRED'});
+ test('Rapid attempts throttle; cooldown expires',()=>{const a=make();a.connect();a.select('voice','vote');for(let i=0;i<4;i++)a.execute(false);const first=a.state();t+=10001;return first==='THROTTLED'&&a.state()==='READY'});
+ test('Session TTL checked independently',()=>{const a=make();a.connect();a.select('voice','vote');a.review();t+=300001;return a.execute(true)==='SESSION_REQUIRED'});
+ test('Disconnect invalidates active approval',()=>{const a=make();a.connect();a.select('voice','vote');a.review();a.end();return a.execute(true)==='SESSION_REQUIRED'});
+ test('Suspension refuses new connection',()=>{const a=make();a.suspend();return a.connect()==='SECURITY_SUSPENDED'});
+ test('Reconciliation is bounded by pending count',()=>{const a=make();a.connect();a.select('voice','vote');a.review();a.execute(true);return a.reconcile()==='COMPLETE'&&a.reconcile()==='NO_RECONCILIATION'});
+ test('Meter off does not bypass restrictions',()=>{const a=make();a.toggleMeter();return a.execute(true)==='SESSION_REQUIRED'&&a.snapshot().counts.attempts===0});
+ test('Unknown function refused',()=>{const a=make();return !a.select('voice','unknown')});
+ test('New page fixture starts without authority',()=>!make().snapshot().active);
+ return out;
+}
+$('selftest').onclick=()=>{const lines=selftest();$('test-results').hidden=false;$('test-results').textContent=lines.filter(s=>s.startsWith('PASS')).length+' / '+lines.length+' checks passed\n\n'+lines.join('\n')};
+window.addEventListener('pagehide',()=>e.end());setInterval(render,500);
+$('delivery').textContent=location.protocol==='file:'?'Local file':location.protocol==='https:'?'HTTPS':'HTTP';
+$('secure').textContent=isSecureContext?'Yes':'No';
+window.addEventListener('load',()=>setTimeout(()=>{const n=performance.getEntriesByType('navigation')[0];$('load').textContent=n&&n.loadEventEnd>0?n.loadEventEnd.toFixed(1)+' ms':'Unavailable'},50));
+options();render();
+</script>
+</body>
+</html>

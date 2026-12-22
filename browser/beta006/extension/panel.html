@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+
+<meta name="robots" content="noindex,nofollow">
+<title>KeepAIon · IDEMPOTENT Control Panel · Beta 006</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to control panel</a>
+<div class="shell">
+<aside class="sidebar"><div class="brand">KeepAIon<small>IDEMPOTENT</small></div><nav class="nav" aria-label="Applets" id="nav"></nav><p>Truce, Not Surrender.<br>Control remains with the user.</p></aside>
+<main class="main" id="main">
+<header class="top"><div><div class="eyebrow">BETA TEST ROUTINE 006 · BROWSER SANDBOX</div><h1>Private workspace</h1></div><button class="btn-primary session-button" id="toggle" type="button" aria-pressed="false">Connect · OFF</button></header>
+<div class="banner"><strong>Simulation only.</strong> No real wallet, ZKP, tokens, blockchain writes or NODE connection. All allowances below are fictional and reset on reload.</div>
+<section class="metrics" aria-label="Connection overview">
+<div class="metric"><small>Private session</small><strong id="session-status">Disconnected</strong><span id="ttl">No active authority</span></div>
+<div class="metric"><small>AMOK</small><strong id="amok">Not verified</strong><span>Simulated credential</span></div>
+<div class="metric"><small>My Meter</small><strong id="meter-status">On</strong><span>Local simulation counts only</span></div>
+</section>
+<div class="layout">
+<div class="stack">
+<section class="card"><div class="card-head"><h2 id="applet-name">My Voice</h2><span class="status" id="decision">DISCONNECTED</span></div><p class="quiet" id="applet-description"></p>
+<div class="field"><label for="operation">Select function</label><select id="operation"></select></div>
+<div class="rule"><div class="card-head"><strong id="remaining">—</strong><span class="quiet" id="cost">—</span></div><progress id="progress" value="0" max="1" aria-label="Allowance consumed"></progress><small id="rule-text"></small></div>
+<p class="quiet" id="conditions"></p>
+<div class="actions"><button id="prepare" class="btn-primary" disabled>Review authorization</button><button id="cancel" hidden>Cancel</button></div>
+<div id="approval" hidden><label class="checkbox"><input id="consent" type="checkbox"> <span>I approve this simulated operation and its stated allowance cost.</span></label><button class="btn-primary" id="execute" disabled>Authorize and execute</button></div>
+<div class="notice" id="result" role="status" aria-live="polite">Connect to begin a private session.</div>
+<button id="reconcile" hidden>Complete simulated reconciliation</button>
+</section>
+<section class="card"><div class="card-head"><h2>Scenario controls</h2></div><p class="quiet">Generate synthetic faults and exercise the interface. These controls do not send requests.</p>
+<div class="test-actions"><button id="burst">Simulate rapid attempts</button><button id="expire">Expire session</button><button id="outside">Present key outside session</button><button id="suspend">Suspend security</button><button id="resume">Resume security</button><button id="reset">Reset sandbox</button></div>
+<details class="details"><summary>Automated checks</summary><p class="quiet">Run an independent test fixture without changing the displayed session.</p><button id="selftest">Run checks</button><pre class="test-results" id="test-results" hidden></pre></details>
+</section>
+</div>
+<div class="stack">
+<section class="card"><h2>My Meter</h2><p class="quiet">Operation-neutral counts; no wallet IDs, activity history, or request contents.</p><button id="meter" aria-pressed="true">Turn meter off</button>
+<div class="statrow"><span>Attempts</span><strong id="attempts">0</strong></div><div class="statrow"><span>Accepted</span><strong id="accepted">0</strong></div><div class="statrow"><span>Refused / throttled</span><strong id="refused">0</strong></div><div class="statrow"><span>Pending reconciliation</span><strong id="pending">0</strong></div><div class="statrow"><span>Completed</span><strong id="completed">0</strong></div>
+</section>
+<section class="card"><h2>Status &amp; alerts</h2><div class="notice" id="alert" role="status" aria-live="polite">Private connection is off.</div><div class="statrow"><span>Security</span><strong id="security">Normal</strong></div><div class="statrow"><span>Session scope</span><strong id="scope">None</strong></div><div class="statrow"><span>Network activity</span><strong>None initiated</strong></div></section>
+<section class="card"><h2>Browser diagnostic</h2><div class="statrow"><span>Delivery</span><strong id="delivery">—</strong></div><div class="statrow"><span>Secure context</span><strong id="secure">—</strong></div><div class="statrow"><span>Initial page load</span><strong id="load">—</strong></div><p class="quiet">Navigation timing is browser-reported, not a Solana or AR.IO transaction measurement.</p></section>
+</div></div>
+<footer>No third-party scripts, analytics, cookies or persistent browser storage. Closing, navigating away from or reloading the panel ends its simulated session. Reloading resets the fictional allowances. This page cannot enforce private-server, wallet or network permissions.</footer>
+</main></div>
+<script src="panel.js"></script>
+</body>
+</html>

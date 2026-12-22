@@ -1,0 +1,3 @@
+a07f88f3ac1fa91360784eaae6e97367bd4d07812605916af2357ec3dbf7a4b9  connection-test.html
+467b0580cbd31fd9adecb165cab5e0cdc4b066c20b744d7ed9a89210657d166d  extension/manifest.json
+75feed6c98705c22fff2c8e9ebbcd10ce7976908f33a271b13cac8bcb6bdd3fe  firefox-extension/manifest.json

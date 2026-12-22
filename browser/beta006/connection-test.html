@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UBVK1e8tVl/iHPv7Za54759BS0bKX9gYqVU3iFFJut8='; style-src 'sha256-oK20fOx7eGPyHwXwJgB2WBGQ8TFVHQl5meIrqetWvaw='; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="idempotent-beta" content="006-connection-20261221">
+<title>IDEMPOTENT · Beta 006 Connection Test</title>
+<style>:root{color-scheme:light;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f3e9;color:#20323b;--line:#d4d4c8;--green:#175e4b;--red:#932f30}*{box-sizing:border-box}body{margin:0}header{background:#142b3a;color:#fff;padding:25px 24px}header .inner{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font:700 29px Georgia,serif}header small{color:#c5dadb;font-size:12px;letter-spacing:.07em}main{max-width:1030px;margin:auto;padding:26px 24px 44px}h1,h2{font-family:Georgia,serif;line-height:1.2;margin:0 0 12px}h1{font-size:36px}h2{font-size:25px}p{margin:0 0 12px}.quiet{color:#53636b;font-size:14px}.card{border:1px solid var(--line);background:#fffdf8;border-radius:8px;padding:20px;margin:18px 0}.overview{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.measurements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}.metric small{display:block;color:#53636b;font-size:13px}.metric strong{display:block;font:700 23px/1.25 Georgia,serif;margin-top:5px;overflow-wrap:anywhere}.overview .metric strong{font-size:19px}.actions{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:14px 0}.actions label{display:grid;gap:5px;font-size:13px;font-weight:650}button,select{font:inherit;color:inherit;border:1px solid #9aa6a0;border-radius:5px;padding:10px 12px;min-height:44px;background:#fff}button{font-weight:650;cursor:pointer}button.primary{background:var(--green);color:white;border-color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #a96b13;outline-offset:3px}.table-scroll{overflow:auto;margin-top:15px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:14px}th,td{padding:10px;border-bottom:1px solid var(--line)}th{font-size:12px;color:#53636b}.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}code{overflow-wrap:anywhere;font-size:13px}a{color:var(--green);font-weight:650}footer{font-size:13px;color:#53636b}.check{display:flex;align-items:flex-start;gap:8px;font-size:14px;margin:14px 0}.check input{width:18px;height:18px;flex-shrink:0}.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px}.state{padding:10px 12px;background:#eaf1e8;border-left:4px solid var(--green);margin:12px 0}.links a{display:inline-block;margin:8px 18px 0 0}.mono{overflow-wrap:anywhere} @media(max-width:640px){main{padding:19px 12px}h1{font-size:29px}.card{padding:15px}.overview{grid-template-columns:1fr 1fr}.overview .metric:first-child{grid-column:1/-1}.measurements{grid-template-columns:repeat(2,minmax(0,1fr))}.actions>label{flex:1}.actions select{width:100%}.metric strong{font-size:20px}}
+</style></head>
+<body><header><div class="inner"><div class="brand">KeepAIon</div><small>IDEMPOTENT · BETA TEST ROUTINE 006</small></div></header>
+<main><h1>Connection test</h1><p>Real browser-to-host HTTP measurements. No wallet connection or blockchain transactions.</p>
+<div class="overview"><div class="metric"><small>Current host</small><strong id="host">—</strong></div><div class="metric"><small>Transport</small><strong id="transport">—</strong></div><div class="metric"><small>Secure context</small><strong id="secure">—</strong></div></div>
+<section class="card"><h2>Initial navigation</h2><p class="quiet">Measurements for loading this page. Zero may mean cached, reused or unavailable. Redirect counts can be hidden across origins.</p><div class="measurements"><div class="metric"><small>Page load</small><strong id="load">—</strong></div><div class="metric"><small>DNS lookup</small><strong id="dns">—</strong></div><div class="metric"><small>Connection</small><strong id="conn">—</strong></div><div class="metric"><small>TLS handshake</small><strong id="tls">—</strong></div><div class="metric"><small>First response byte</small><strong id="ttfb">—</strong></div><div class="metric"><small>Transfer size</small><strong id="transfer">—</strong></div></div><p class="quiet">Reported redirects: <strong id="redirects">—</strong></p></section>
+<section class="card"><h2>Live connection probe</h2><p>Requests this same page and path, without query strings, cookies, referrer or redirect following. Runs only when requested. A failed HTTP response or wrong build is not a pass.</p>
+<div class="actions"><label>Requests<select id="count"><option>1</option><option selected>3</option><option>5</option></select></label><label>Browser cache<select id="cache"><option value="no-store">Bypass browser cache</option><option value="default">Normal cache</option></select></label><button id="run" class="primary">Run test</button></div>
+<p class="quiet">12-second request timeout; stops on timeout. Bypassing the browser cache does not bypass every CDN cache. Header and total times include browser and network overhead.</p><div id="state" class="state" role="status" aria-live="polite">Ready.</div>
+<div class="summary"><div class="metric"><small>HTTP + build matches</small><strong id="matched">—</strong></div><div class="metric"><small>Median matching response</small><strong id="median">—</strong></div></div>
+<div class="table-scroll" tabindex="0" aria-label="Request results"><table><thead><tr><th>#</th><th>HTTP</th><th>Headers</th><th>Total</th><th>Body bytes</th><th>Edge cache</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="quiet">Last Cloudflare Ray ID: <code id="ray">—</code></p>
+<h3>Content comparison</h3><p class="quiet" id="integrity">No hash available</p><p class="mono"><code id="hash">—</code></p><p class="quiet">Compare SHA-256 with the original file on different hosts. A matching build marker alone is not proof of authenticity.</p>
+<label class="check"><input type="checkbox" id="correlate"> Include UTC timestamps and Cloudflare Ray IDs in my local export for log correlation.</label>
+<div class="actions"><button id="save">Save local JSON</button><button id="clear">Clear results</button></div></section>
+<section class="card links"><h2>Compare another route</h2><p>Open another hosted copy in its own tab to measure that route independently. For SNS, use the actual HTTPS content URL supplied by your resolver. A name resolving to a wallet is not the same as serving a website.</p><a href="https://beta.keepaion.com/connection-test.html" rel="noreferrer noopener" target="_blank">GoDaddy / Cloudflare test copy</a><a href="https://idempotent.ar.io/" rel="noreferrer noopener" target="_blank">Existing AR.IO name (separate site)</a></section>
+<footer>Runs locally in your browser. No background requests, analytics, cookies, wallet IDs, persistent storage or remote export. The serving host and network can still observe normal HTTP connection metadata, including IP addresses. No anonymity, DNS interception detection, ZKP verification or end-to-end blockchain timing is claimed.</footer>
+</main><script>'use strict';
+// One same-origin GET. No cookies, referrer, redirect following or user data.
+const BUILD_MARKER = '<meta name="idempotent-beta" content="006-connection-20261221">';
+const MAX_BYTES = 128 * 1024;
+const rounded = n => Math.round(n * 10) / 10;
+function probeTarget(loc) {
+  const u = new URL(loc.href);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname))) return null;
+  if (u.username || u.password) return null;
+  u.search = ''; u.hash = '';
+  return u.href;
+}
+function duration(end, start) {
+  return Number.isFinite(end) && Number.isFinite(start) && end >= start ? rounded(end-start) : null;
+}
+function navigationMetrics(n) {
+  if (!n) return {};
+  return {
+    page_load_ms: n.loadEventEnd > 0 ? duration(n.loadEventEnd,n.startTime) : null,
+    dns_ms: duration(n.domainLookupEnd,n.domainLookupStart),
+    connection_ms: duration(n.connectEnd,n.connectStart),
+    tls_ms: n.secureConnectionStart > 0 ? duration(n.connectEnd,n.secureConnectionStart) : null,
+    ttfb_ms: n.responseStart > 0 ? duration(n.responseStart,n.requestStart) : null,
+    transfer_bytes: Number.isFinite(n.transferSize) ? n.transferSize : null,
+    redirect_count: Number.isFinite(n.redirectCount) ? n.redirectCount : null
+  };
+}
+async function boundedBody(response) {
+  const announced = response.headers.get('content-length');
+  if (announced !== null && Number(announced) > MAX_BYTES) {
+    if (response.body) await response.body.cancel();
+    throw Error('BODY_TOO_LARGE');
+  }
+  if (!response.body || !response.body.getReader) throw Error('STREAM_UNAVAILABLE');
+  const reader = response.body.getReader();
+  let size = 0;
+  const parts = [];
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > MAX_BYTES) throw Error('BODY_TOO_LARGE');
+      parts.push(part.value);
+    }
+  } finally { try { await reader.cancel(); } catch (_) {} reader.releaseLock(); }
+  const body = new Uint8Array(size);
+  let pos = 0;
+  for (const part of parts) { body.set(part,pos); pos += part.byteLength; }
+  return body;
+}
+async function runProbe(target, cacheMode, options = {}) {
+  const clock = options.clock || (()=>performance.now());
+  const fetcher = options.fetcher || fetch;
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(),options.timeoutMs || 12000);
+  const started = clock();
+  const result = {utc: new Date().toISOString(), http:null, headers_ms:null, total_ms:null, bytes:null, marker:false, sha256:null, edge_cache:null, ray:null, outcome:'NETWORK_ERROR'};
+  try {
+    const response = await fetcher(target,{method:'GET',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:cacheMode === 'default' ? 'default' : 'no-store',signal:controller.signal});
+    result.headers_ms = duration(clock(),started);
+    result.http = response.status;
+    result.edge_cache = response.headers.get('cf-cache-status');
+    result.ray = response.headers.get('cf-ray');
+    if (!response.ok) { if (response.body) await response.body.cancel(); result.outcome='HTTP_ERROR'; return result; }
+    const bytes = await boundedBody(response);
+    result.bytes = bytes.byteLength;
+    result.total_ms = duration(clock(),started);
+    const type = response.headers.get('content-type') || '';
+    const text = new TextDecoder().decode(bytes);
+    // Check only the actual head markup before the first script, not a marker string in JS.
+    result.marker = text.split(/<script\b/i,1)[0].includes(BUILD_MARKER);
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      try {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+        result.sha256 = Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('');
+      } catch (_) {}
+    }
+    result.outcome = /^text\/html(?:[ ;]|$)/i.test(type) && result.marker ? 'MATCH' : 'UNEXPECTED_CONTENT';
+    return result;
+  } catch (err) {
+    if (controller.signal.aborted) result.outcome='TIMEOUT';
+    else if (err && ['BODY_TOO_LARGE','STREAM_UNAVAILABLE'].includes(err.message)) result.outcome=err.message;
+    return result;
+  } finally {
+    if (result.total_ms === null) result.total_ms=duration(clock(),started);
+    clearTimeout(timeout);
+  }
+}
+
+const $ = id => document.getElementById(id);
+const target = probeTarget(location);
+const startedAt = new Date().toISOString();
+let results = [], running = false, metrics = {};
+const fmt = n => n === null || n === undefined ? '—' : n.toFixed(1)+' ms';
+const show = (id,value) => { $(id).textContent=value; };
+function updateNavigation() {
+  const nav = performance.getEntriesByType('navigation')[0];
+  metrics = navigationMetrics(nav);
+  show('load',fmt(metrics.page_load_ms));
+  show('dns',fmt(metrics.dns_ms));
+  show('tls',fmt(metrics.tls_ms));
+  show('conn',fmt(metrics.connection_ms));
+  show('ttfb',fmt(metrics.ttfb_ms));
+  show('transfer',metrics.transfer_bytes === undefined || metrics.transfer_bytes === null ? '—' : metrics.transfer_bytes.toLocaleString()+' B');
+  show('redirects',metrics.redirect_count === undefined || metrics.redirect_count === null ? '—' : String(metrics.redirect_count));
+}
+function render() {
+  $('run').disabled = running || !target;
+  $('clear').disabled = running || !results.length;
+  $('save').disabled = running || !results.length;
+  $('count').disabled = running;
+  $('cache').disabled = running;
+  const good = results.filter(r=>r.outcome==='MATCH');
+  const ordered = good.map(r=>r.total_ms).sort((a,b)=>a-b);
+  const mid = Math.floor(ordered.length/2);
+  const median = !ordered.length ? null : ordered.length%2 ? ordered[mid] : (ordered[mid-1]+ordered[mid])/2;
+  show('matched',results.length ? good.length+' / '+results.length : '—');
+  show('median',fmt(median));
+  show('hash',good.length ? (good[0].sha256 || 'Unavailable') : '—');
+  const hashes = good.map(x=>x.sha256).filter(Boolean);
+  show('integrity',hashes.length===0?'No hash available':hashes.some(x=>x!==hashes[0])?'Warning: matching-build bodies differ':hashes.length===good.length?'Matching SHA-256 within this run':'Hash unavailable for some requests');
+  $('rows').replaceChildren();
+  if (!results.length) {
+    const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No requests run.';tr.append(td);$('rows').append(tr);
+  }
+  results.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,r.http===null?'—':r.http,fmt(r.headers_ms),fmt(r.total_ms),r.bytes===null?'—':r.bytes.toLocaleString(),r.edge_cache||'—',r.outcome].forEach((v,j)=>{
+      const td=document.createElement('td');td.textContent=String(v);if(j===6)td.className=r.outcome==='MATCH'?'ok':'bad';tr.append(td);
+    });
+    $('rows').append(tr);
+  });
+  show('ray',results.length ? (results[results.length-1].ray||'Not supplied by this host') : '—');
+}
+$('run').addEventListener('click',async()=>{
+  if(running||!target)return;
+  const count = Number($('count').value);
+  if(![1,3,5].includes(count))return;
+  const cache = $('cache').value==='default'?'default':'no-store';
+  running=true;results=[];render();
+  try {
+    for(let i=0;i<count;i++){
+      show('state','Running request '+(i+1)+' of '+count+'…');
+      const result=await runProbe(target,cache);
+      result.cache_mode=cache;results.push(result);render();
+      if(result.outcome==='TIMEOUT')break;
+    }
+    show('state','Finished. Review HTTP status and content match.');
+  } finally {running=false;render();}
+});
+$('clear').addEventListener('click',()=>{if(!running){results=[];show('state','Ready.');render();}});
+$('save').addEventListener('click',()=>{
+  if(running||!results.length)return;
+  const correlate=$('correlate').checked;
+  const report={routine:'BETA TEST ROUTINE 006',host:location.hostname,transport:location.protocol,secure_context:window.isSecureContext,navigation:metrics,
+    requests:results.map(r=>{const copy={...r};if(!correlate){delete copy.utc;delete copy.ray;}return copy;})};
+  if(correlate)report.page_opened_utc=startedAt;
+  const blob=new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'});
+  const href=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=href;a.download='IDEMPOTENT-BETA-006-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+});
+show('host',location.hostname||'Local file');
+show('secure',window.isSecureContext?'Yes':'No');
+show('transport',location.protocol);
+show('state',target?'Ready. No probes run until you request them.':'Upload this HTML to an HTTPS host to enable live connection tests.');
+updateNavigation();
+window.addEventListener('load',()=>setTimeout(updateNavigation,50));
+render();
+</script></body></html>
