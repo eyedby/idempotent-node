@@ -1,0 +1,30 @@
+{
+  "routine": "BETA TEST ROUTINE 003",
+  "schema_version": "0.1.0",
+  "status": "DRAFT_NOT_MINTED",
+  "metadata": {
+    "name": "TOKE",
+    "symbol": "TOKE",
+    "purpose": "PERKS participation rewards",
+    "charter_reference": null,
+    "policy_version": "0.1.0"
+  },
+  "mint": {
+    "network": null,
+    "decimals": null,
+    "max_supply": null,
+    "mint_authority": null,
+    "freeze_authority": null,
+    "transferability": null
+  },
+  "rules": {
+    "reward_basis": "verified_entitlement",
+    "funding_required": true,
+    "duplicate_disbursement": false,
+    "lottery": false,
+    "purchased_voting_authority": false,
+    "automatic_penalties": false,
+    "gas_is_penalty": false
+  },
+  "live_issuance_enabled": false
+}

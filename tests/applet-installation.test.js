@@ -1,0 +1,17 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { resolveInstallation } = require('../core/applet-installation');
+const config = (mode, selected = []) => ({ schema_version: '0.1.0', mode, selected });
+const refuse = reason => ({ valid: false, installed: [], reason });
+test('Default installation selects none', () => assert.deepEqual(resolveInstallation(), { valid: true, installed: [] }));
+test('ALL selects every applet', () => assert.deepEqual(resolveInstallation(config('all')), { valid: true, installed: ['consent', 'meter', 'licenses', 'voice'] }));
+test('Selected installs only requested applets', () => assert.deepEqual(resolveInstallation(config('selected', ['voice'])), { valid: true, installed: ['voice'] }));
+test('Unknown applet is refused', () => assert.deepEqual(resolveInstallation(config('selected', ['unknown'])), refuse('UNKNOWN_APPLET')));
+test('Duplicate selections resolve once', () => assert.deepEqual(resolveInstallation(config('selected', ['voice','voice'])), { valid: true, installed: ['voice'] }));
+test('Null configuration refuses safely', () => assert.deepEqual(resolveInstallation(null), refuse('INVALID_INSTALLATION_CONFIG')));
+test('Invalid installation mode is refused', () => assert.deepEqual(resolveInstallation(config('invalid')), refuse('INVALID_INSTALLATION_MODE')));
+test('Conflicting selection is refused', () => assert.deepEqual(resolveInstallation(config('none', ['voice'])), refuse('CONFLICTING_SELECTION')));
+test('Malformed registry refuses safely', () => assert.deepEqual(resolveInstallation(config('all'), { applets: null }), refuse('INVALID_APPLET_REGISTRY')));
+test('Malformed applet rule refuses safely', () => assert.deepEqual(resolveInstallation(config('all'), { applets: { voice: null } }), refuse('INVALID_APPLET_REGISTRY')));
+test('Sparse selections refuse safely', () => assert.deepEqual(resolveInstallation(config('selected', Array(1))), refuse('UNKNOWN_APPLET')));
+test('Prototype name cannot install applet', () => assert.deepEqual(resolveInstallation(config('selected', ['__proto__'])), refuse('UNKNOWN_APPLET')));

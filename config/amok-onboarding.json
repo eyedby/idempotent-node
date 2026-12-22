@@ -1,0 +1,14 @@
+{
+  "routine": "BETA TEST ROUTINE 004",
+  "mode": "offline-sandbox",
+  "live_issuance_enabled": false,
+  "live_burn_enabled": false,
+  "live_toke_enabled": false,
+  "amok_mint": null,
+  "issuer_wallet": null,
+  "sandbox_reserve": 100,
+  "amok_per_enrollment": 1,
+  "burn_per_enrollment": 1,
+  "session_ttl_ms": 300000,
+  "archive_url": "https://idempotent.ar.io/"
+}

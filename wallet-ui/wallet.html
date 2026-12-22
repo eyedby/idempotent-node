@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeepAIon — Wallet enrollment beta</title>
+<style>
+:root { color-scheme: light; font: 16px/1.55 system-ui,sans-serif; background:#f5f2e9; color:#182c31; }
+body { margin:0; } main { max-width:680px; margin:5vh auto; padding:24px; }
+header { border-bottom:1px solid #bcb7a8; padding-bottom:18px; }
+h1 { font: bold 38px/1.1 Georgia,serif; margin:12px 0; } h2 { font: bold 24px Georgia,serif; }
+section { background:#fcfaf5; padding:24px; border:1px solid #d5d0c3; border-radius:12px; margin-top:20px; }
+p { margin:10px 0; } small { color:#4a5b58; }
+button,a.action { display:inline-block; font:inherit; font-weight:600; text-decoration:none; background:#284e45; color:white; border:1px solid #284e45; border-radius:5px; padding:12px 16px; margin:5px 5px 5px 0; cursor:pointer; }
+button.secondary { color:#284e45; background:transparent; } button:disabled { opacity:.45; cursor:not-allowed; }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #a96e0b; outline-offset:3px; }
+label { display:block; margin:14px 0; } #status { min-height:2em; font-weight:600; }
+[hidden] { display:none !important; }
+</style>
+<script defer src="/wallet.js"></script>
+</head>
+<body><main>
+<header><small>KeepAIon · BETA TEST ROUTINE 004</small><h1>Connect your wallet</h1><p>Authenticate with your own Solana wallet. Your private keys stay with your wallet provider.</p></header>
+<section><h2>Wallet connection</h2><button id="connect">Connect / reconnect wallet</button><button id="add" class="secondary">Add another wallet</button><button id="disconnect" class="secondary" disabled>Disconnect</button>
+<p id="add-help" hidden>Create or select another account in your wallet extension, then connect it here. Separate windows may have independent application sessions, subject to wallet-provider behavior.</p>
+<p id="status" role="status" aria-live="polite">Not connected.</p></section>
+<section id="enrollment" hidden><h2>Add connection and accept AMOK token</h2><p>This sandbox assigns one simulated AMOK to the connected wallet and models a one-unit treasury burn. No real tokens are sent.</p>
+<label><input type="checkbox" id="consent"> I authorize this simulated enrollment.</label>
+<button id="enroll" disabled>Add connection and accept AMOK token</button></section>
+<section id="archive" hidden><h2>Continue to IDEMPOTENT</h2><p>AMOK verified in the sandbox. The public AR.IO archive opens in a separate tab; this is not real AR.IO authentication.</p><button id="handoff">Verify and continue</button><p id="destination" hidden><a class="action" href="https://idempotent.ar.io/" target="_blank" rel="noopener noreferrer">Open IDEMPOTENT.ar.io</a></p></section>
+<p><small>Offline beta ledger only. No real mint, burn, TOKE distribution, ZKP verification or permanent publication. Sessions expire after five minutes.</small></p>
+</main></body></html>
