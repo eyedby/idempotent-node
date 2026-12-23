@@ -8,6 +8,7 @@
     "start": "node server.js",
     "test": "node --test",
     "beta": "node scripts/beta-smoke.js",
-    "wallet:beta": "node scripts/wallet-beta.js"
+    "wallet:beta": "node scripts/wallet-beta.js",
+    "beta:007": "node --test tests/beta007-pipeline.test.js"
   }
 }
