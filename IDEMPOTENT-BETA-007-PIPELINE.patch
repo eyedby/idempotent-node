@@ -1,0 +1,392 @@
+diff --git a/docs/testing/BETA-007-PIPELINE.md b/docs/testing/BETA-007-PIPELINE.md
+new file mode 100644
+index 0000000..b3371bd
+--- /dev/null
++++ b/docs/testing/BETA-007-PIPELINE.md
+@@ -0,0 +1,55 @@
++# BETA TEST ROUTINE 007 — Extension to authentication to applet to storage
++
++Development checkpoint: December 23, 2026. **Offline integration fixture; not a production deployment.**
++
++## Run
++
++Requires Node.js 22 or later (verified with Node 24.24.0). No npm dependencies, real wallets, API credentials, RPC endpoints, Docker, or external network access are required. The two test HTTP servers listen on ephemeral IPv4 loopback ports and close after each test. The runner uses generated keys only. Do not deploy the harness to a public server.
++
++```sh
++npm run beta:007
++npm test
++```
++
++The existing 125 tests passed before the change. The new suite passed 39 tests; the combined suite passed 164 tests with no failures in the development workspace. This is not a production or independent security certification. Test results are reproducible locally; timings vary.
++
++## Test boundary
++
++| Layer | Exercised in Beta 007 | Not established by this suite |
++| --- | --- | --- |
++| Browser extension | Actual Beta 006 Chromium and Firefox `makeEngine` state logic loaded in a Node VM; neither connected state nor AMOK label establishes server authority | Browser installation, full DOM, extension privileges, transport to server, Safari conversion, device-bound keys |
++| Authentication | Actual Beta 004 loopback HTTP wallet service and real Ed25519 challenge signing/verification with ephemeral keys | Phantom, live Solana RPC, production session storage |
++| AMOK | Existing synthetic enrollment and balance model; repeated enrollment, consent, reauthentication and expiry | Actual mint, token transfer/burn, real ZKP |
++| Applet | Existing Beta 003 `createBetaOperations` and `createVoiceBallot`; private in-process verifier fixture binds approved request to authenticated wallet, session, choice and scope | Production ZK verifier, browser-to-node protocol, separate end-to-end flows for other applets |
++| Publication | Local Ed25519-signed aggregate envelope and actual loopback POST; fixture authorizes one ephemeral publisher | Turbo API interoperability, valid ANS-104 encoding, Arweave data item ID, billing, real bundling or network submission |
++| Retrieval | Real loopback GET; SHA-256 comparison and signature verification against the separately held expected publisher key and envelope digest; simulated settlement status | Independent gateway, on-chain finality, signed application release manifest, ANT/SNS resolution |
++| Reconciliation | Exact internally generated proof from verified fixture retrieval (or local privacy suppression); retry returns same acknowledgment | Durable state, crash recovery, multi-node concurrency, external auditing |
++
++The harness deliberately does not change Beta 006 extension manifests, production server entry point, default registry, token settings, or any live credentials. The private in-process bridge is **test scaffolding**, not a secure production browser or device transport. The `zk_proof_verified` flag is generated strictly by the trusted fixture, not by an actual proof system. It is never accepted from the client. The envelope format is explicitly `idempotent-fixture-v1` and its SHA-256-derived IDs are local fixture IDs; the `/bundler/fixture/items` path is intentionally not a claim about the Turbo API.
++
++## Pipeline
++
++1. Connect the panel state machine; a simulated connected label alone cannot authorize a request.
++2. Issue and verify an actual Ed25519 challenge via the existing HTTP service. Enroll synthetic AMOK only after explicit consent.
++3. Review a single exact My Voice vote. Establish a private fixture approval bound to current session, wallet, operation ID, choice and ballot scope. Reject crossed scope, replaced or withdrawn approval, expiry, missing AMOK and wrong signer.
++4. Submit to the existing applet permission model. A scoped nullifier prevents an additional vote; retries with the same exact intent return the original acknowledgment. A conflicting intent is refused. The panel has illustrative local limits, not a production server spending ledger.
++5. Close the ballot. Before closure no result publication is allowed. Publish only the aggregate outcome, never individual vote data, wallet addresses, session tokens, proof inputs, nullifiers or acknowledgments. Approval, rejection and DNF are distinct.
++6. For this test only, suppress aggregates with fewer than two participants; this example threshold is neither a ratified Charter policy nor a guarantee of anonymity. Reconcile a suppressed outcome internally, without a claim of external publication.
++7. Serialize once and sign with a dedicated generated publication key. POST identical bytes on retry; receipt loss must not create another item. Acceptance is not settlement.
++8. Retrieve the exact item. Check the SHA-256 of the complete signed envelope, verify publisher signature, and require the fixture settlement state. Reject altered bytes even with HTTP 200. A second independent attempt returns an idempotent completion. Accepted in-flight work may reconcile after logout or security suspension; a suspended node does not accept new work.
++
++## Security and retry checks
++
++- Connection without identity; identity without connection; incorrect key; foreign HTTP origin; missing AMOK; enrollment without consent; repeat enrollment; disconnect; reauthentication; expiry.
++- Forged flags; wrong wallet or scope; approval replacement and revocation; disabled/unknown applet; local throttle and meter off; repeat and conflicting requests; scoped nullifier; 1,000 same-request retries.
++- Pre-close and small aggregate suppression; empty ballot; tie/DNF; rejected proposal; exact public-field allowlist; local-only terminal reconciliation for suppressed results.
++- Unsigned/foreign-signed uploads; temporary storage failure; lost acknowledgment; pending settlement; corrupt retrieval; fake completion; repeat reconciliation; logout and suspend/resume with pending work.
++
++## Next gate: actual network interoperability
++
++No real writes are performed by Beta 007. Before publishing outside the sandbox, implement and verify a real ANS-104 adapter using the upstream SDK and the deployed service's `/bundler/api-docs/`, use a separately funded allowlisted publisher with server-enforced limits, persist operation/outbox and nullifier state across process restarts, bind client proof and consent cryptographically to a production identity/session and intent, and validate reconciliation against independent gateway retrieval and network confirmation. Only public aggregate records that pass a deliberate disclosure policy should be admitted. Review public signer linkability and metadata, and test browser installation and release-integrity verification separately. Do not provision mainnet keys or configure the master ANT for this test.
++
++References:
++- https://github.com/ArweaveTeam/arweave-standards/blob/master/ans/ANS-104.md
++- https://docs.ar.io/build/extensions/bundler/
++- https://docs.ar.io/build/upload/bundling-services
+diff --git a/package.json b/package.json
+index f859808..7d6f92d 100644
+--- a/package.json
++++ b/package.json
+@@ -8,6 +8,7 @@
+     "start": "node server.js",
+     "test": "node --test",
+     "beta": "node scripts/beta-smoke.js",
+-    "wallet:beta": "node scripts/wallet-beta.js"
++    "wallet:beta": "node scripts/wallet-beta.js",
++    "beta:007": "node --test tests/beta007-pipeline.test.js"
+   }
+ }
+diff --git a/scripts/beta007-harness.js b/scripts/beta007-harness.js
+new file mode 100644
+index 0000000..09dc941
+--- /dev/null
++++ b/scripts/beta007-harness.js
+@@ -0,0 +1,250 @@
++'use strict';
++// BETA 007 integration fixture. Never a deployment or a real ANS-104 encoder.
++// Only ephemeral keys, in-memory synthetic AMOK, and loopback HTTP.
++const http = require('node:http');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++const { randomUUID, randomBytes, generateKeyPairSync, sign, verify, createHash } = require('node:crypto');
++const { createAmokOnboarding } = require('../core/amok-onboarding');
++const { createWalletBetaServer } = require('./wallet-beta');
++const { createBetaOperations } = require('../core/beta-operations');
++const { createVoiceBallot } = require('../core/voice-ballot');
++const defaultRules = require('../config/applet-rules.json');
++const hash = data => createHash('sha256').update(data).digest('hex');
++const deny = reason => ({ accepted: false, reason });
++const json = value => JSON.stringify(value);
++const publicKeyHex = key => key.export({ type: 'spki', format: 'der' }).subarray(-32).toString('hex');
++const same = (a, b) => json(a) === json(b);
++const validChoice = choice => ['yes','no','abstain'].includes(choice);
++const recordFields = ['routine','sandbox','kind','ballot','status','yes','no','abstain','total','proposal_approved'];
++
++async function listen(server) {
++  await new Promise((resolve,reject) => { server.once('error',reject); server.listen(0,'127.0.0.1',resolve); });
++  return 'http://127.0.0.1:' + server.address().port;
++}
++async function closeServer(server) {
++  if (!server.listening) return;
++  await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
++}
++function loadPanel(variant, now) {
++  if (!['extension','firefox-extension'].includes(variant)) throw Error('UNKNOWN_VARIANT');
++  const source = fs.readFileSync(path.join(__dirname,'../browser/beta006',variant,'panel.js'),'utf8');
++  const boundary = source.indexOf('let e=makeEngine()');
++  if (boundary < 0) throw Error('PANEL_FIXTURE_BOUNDARY_CHANGED');
++  const ctx = vm.createContext({ fixtureNow: now });
++  vm.runInContext(source.slice(0,boundary) + '\nthis.panel=makeEngine(fixtureNow);',ctx,{ timeout:1000 });
++  return ctx.panel;
++}
++function publisherEnvelope(record, signer) {
++  const payload = json(record);
++  const signature = sign(null,Buffer.from(payload),signer.privateKey).toString('hex');
++  const id = hash(Buffer.from(signature,'hex')); // local fixture ID, not an Arweave data-item ID
++  const bytes = Buffer.from(json({format:'idempotent-fixture-v1',id,payload,signature}));
++  return {id,bytes,digest:hash(bytes)};
++}
++function validEnvelope(bytes, key, expectedId) {
++  try {
++    const e = JSON.parse(bytes.toString('utf8'));
++    if (!same(Object.keys(e).sort(),['format','id','payload','signature']) ||
++        e.format !== 'idempotent-fixture-v1' || e.id !== expectedId ||
++        typeof e.payload !== 'string' || !/^[a-f0-9]{128}$/.test(e.signature) ||
++        hash(Buffer.from(e.signature,'hex')) !== e.id ||
++        !verify(null,Buffer.from(e.payload),key,Buffer.from(e.signature,'hex'))) return false;
++    const p = JSON.parse(e.payload);
++    if (!same(Object.keys(p).sort(),[...recordFields].sort()) || p.sandbox !== true ||
++        p.kind !== 'aggregate-ballot-resolution' || p.routine !== 'BETA TEST ROUTINE 007' ||
++        typeof p.ballot !== 'string' || !['APPROVED','REJECTED','DNF'].includes(p.status) ||
++        ![p.yes,p.no,p.abstain,p.total].every(n => Number.isSafeInteger(n) && n >= 0) ||
++        p.total !== p.yes+p.no+p.abstain || p.proposal_approved !== (p.status === 'APPROVED')) return false;
++    return true;
++  } catch { return false; }
++}
++// Simulated bundler + retrieval endpoint. It never forwards a request outside localhost.
++function storageFixture(publicKey) {
++  const items = new Map();
++  let submissions = 0, loseAck = false, unavailable = false, tamper = false;
++  const server = http.createServer(async (req,res) => {
++    const reply = (code,obj) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(json(obj));};
++    if (req.headers.host !== '127.0.0.1:'+req.socket.localPort) return reply(403,{error:'LOCAL_ONLY'});
++    if (unavailable) return reply(503,{error:'FIXTURE_UNAVAILABLE'});
++    if (req.method === 'POST' && req.url === '/bundler/fixture/items') {
++      if (req.headers['content-type'] !== 'application/json') return reply(415,{error:'TYPE'});
++      const chunks=[]; let size=0;
++      try {
++        for await (const chunk of req) { size+=chunk.length; if(size>8192) return reply(413,{error:'LIMIT'}); chunks.push(chunk); }
++        const bytes = Buffer.concat(chunks), id = JSON.parse(bytes.toString()).id;
++        if (!/^[a-f0-9]{64}$/.test(id) || !validEnvelope(bytes,publicKey,id)) return reply(403,{error:'UNAUTHORIZED_ENVELOPE'});
++        submissions++;
++        const prior=items.get(id);
++        if(prior && !prior.bytes.equals(bytes)) return reply(409,{error:'CONFLICT'});
++        if(!prior) items.set(id,{bytes,settled:false});
++        if(loseAck) {loseAck=false;res.destroy();return;}
++        return reply(prior?200:202,{id,duplicate:!!prior,sandbox:true});
++      } catch { return reply(400,{error:'INVALID_BODY'}); }
++    }
++    const match = /^\/fixture\/items\/([a-f0-9]{64})$/.exec(req.url);
++    if(req.method !== 'GET' || !match || !items.has(match[1])) return reply(404,{error:'NOT_FOUND'});
++    const item=items.get(match[1]);
++    const bytes=tamper?Buffer.concat([item.bytes,Buffer.from(' ')]):item.bytes;
++    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store','x-fixture-settled':String(item.settled)});
++    res.end(bytes);
++  });
++  return {server, settle(id){if(!items.has(id))return false;items.get(id).settled=true;return true;},
++    loseNextAck(){loseAck=true;}, unavailable(value){unavailable=value;}, tamper(value){tamper=value;},
++    stats(){return {items:items.size,submissions};}, bytes(id){return items.has(id)?Buffer.from(items.get(id).bytes):null;}};
++}
++
++async function createPipeline({variant='extension', privacyMinimum=2, enabled=true}={}) {
++  if(!Number.isSafeInteger(privacyMinimum)||privacyMinimum<2)throw Error('INVALID_FIXTURE_PRIVACY_MINIMUM');
++  let clock=1000;
++  const now=()=>clock;
++  const ballotId='beta007-public-ballot';
++  const closesAt=11000;
++  const signer=generateKeyPairSync('ed25519');
++  const auth=createAmokOnboarding({now,audience:'idempotent-beta007-fixture'});
++  const walletServer=createWalletBetaServer({engine:auth});
++  const storage=storageFixture(signer.publicKey);
++  let walletBase,storageBase;
++  try { walletBase=await listen(walletServer);storageBase=await listen(storage.server); }
++  catch(e){await closeServer(walletServer);await closeServer(storage.server);throw e;}
++  const clients=new WeakMap(), approvals=new WeakMap(), completion=new WeakMap(), acceptedAcks=new Set(), intents=new Map();
++  const salt=randomBytes(32).toString('hex');
++  const rules=structuredClone(defaultRules);rules.applets.voice.enabled=enabled;
++  const installation={schema_version:'0.1.0',mode:'selected',selected:['voice']};
++  let publication, confirmed=false, privatelyReconciled=false;
++  const request=async (route,body,session,origin=walletBase)=>{
++    const headers={'content-type':'application/json',origin};
++    if(session)headers.authorization='Bearer '+session;
++    const r=await fetch(walletBase+route,{method:'POST',headers,body:json(body),redirect:'error',signal:AbortSignal.timeout(2000)});
++    return r.json();
++  };
++  function validClient(c){
++    const s=clients.get(c);
++    if(!s||!s.panel.snapshot().active||!s.session)return null;
++    const v=auth.status(s.session);
++    return v.ok&&v.amok_held?s:null;
++  }
++  function verified(e,operation){
++    const a=approvals.get(e), s=a&&validClient(a.client);
++    if(!s||!a.consent||a.session!==s.session||!a.executing||!same(a.operation,operation))return null;
++    // This private adapter is an explicitly SYNTHETIC proof verifier. No client flags accepted.
++    return {credential_valid:true,zk_proof_verified:true,subject:s.wallet,expires_at:s.expires,
++      consent_active:true,action_permitted:true,operation_id:operation.id,action:operation.action,
++      scope:operation.scope,mode:operation.mode,nullifier:hash(salt+s.wallet+ballotId)};
++  }
++  const ops=createBetaOperations({registry:rules,installation,now,verify:verified,
++    verifyCompletion:(proof,ack)=>completion.get(proof)?.has(ack)===true});
++  const ballot=createVoiceBallot({ballotId,opensAt:0,closesAt,quorum:2,approvalBps:5001,now,
++    verifyVote:(proof,query)=>{
++      const a=approvals.get(proof),v=a&&verified(proof,a.operation);
++      return v&&a.choice===query.choice&&query.ballotId===ballotId?
++        {...v,vote_permitted:true,ballotId,choice:query.choice}:null;
++    }});
++  function newClient(){
++    const c=Object.freeze({}),keys=generateKeyPairSync('ed25519');
++    clients.set(c,{keys,wallet:publicKeyHex(keys.publicKey),panel:loadPanel(variant,now),session:null});
++    return c;
++  }
++  const panel=c=>clients.get(c).panel;
++  async function authenticate(c,{wrongSigner=false,origin=walletBase}={}){
++    const s=clients.get(c);
++    const challenge=await request('/api/challenge',{wallet:s.wallet},null,origin);
++    if(!challenge.ok)return challenge;
++    const key=wrongSigner?generateKeyPairSync('ed25519').privateKey:s.keys.privateKey;
++    const sig=sign(null,Buffer.from(challenge.message),key).toString('hex');
++    const result=await request('/api/authenticate',{challenge_id:challenge.challenge_id,signature:sig},null,origin);
++    if(result.ok){if(s.session)auth.logout(s.session);s.prepared=null;s.session=result.session;s.expires=result.expires_at;}
++    // Return no private session bearer to the simulated extension UI.
++    return {ok:result.ok,reason:result.reason,amok_held:result.amok_held};
++  }
++  const enroll=(c,consent)=>request('/api/enroll',{consent},clients.get(c).session);
++  function disconnect(c){const s=clients.get(c);s.panel.end();if(s.session)auth.logout(s.session);s.session=null;s.prepared=null;}
++  function prepare(c,{choice='yes',consent=false,id=randomUUID(),scope=ballotId,action='voice.vote',mode='transaction'}={}){
++    const s=validClient(c);
++    if(!s)return deny('SESSION_OR_AMOK_REQUIRED');
++    if(consent!==true)return deny('CONSENT_REQUIRED');
++    if(!validChoice(choice)||scope!==ballotId||action!=='voice.vote'||mode!=='transaction')return deny('SCOPE_MISMATCH');
++    if(now()>=closesAt)return deny('BALLOT_CLOSED');
++    if(!s.panel.select('voice','vote')||s.panel.review()!=='AUTHORIZATION_REQUIRED')return deny('PANEL_REFUSED');
++    const token=Object.freeze({});
++    approvals.set(token,{client:c,session:s.session,consent,choice,operation:Object.freeze({id,action,mode,scope}),executing:false,used:false});
++    s.prepared=token;
++    return {accepted:true,token};
++  }
++  function execute(c,token,override={}){
++    const a=approvals.get(token),s=validClient(c);
++    if(!s||!a||a.client!==c||a.session!==s.session||!a.consent)return deny('AUTHORIZATION_REQUIRED');
++    if(!same({...a.operation,...override},a.operation))return deny('SCOPE_MISMATCH');
++    if(now()>=closesAt)return deny('BALLOT_CLOSED');
++    const intent=json([s.wallet,a.choice,a.operation]);
++    if(intents.has(a.operation.id)&&intents.get(a.operation.id)!==intent)return deny('REQUEST_CONFLICT');
++    if(!a.used){
++      if(s.prepared!==token||s.panel.execute(true)!=='RECONCILIATION_PENDING')return deny('PANEL_REFUSED');
++      s.prepared=null;
++    }
++    a.executing=true;
++    try {
++      const result=ops.submit(a.operation,token);
++      if(!result.accepted){a.consent=false;return result;}
++      a.used=true;intents.set(a.operation.id,intent);
++      if(!result.duplicate){
++        const vote=ballot.cast(a.choice,token);
++        if(!vote.accepted)throw Error('FIXTURE_INVARIANT_VOTE_REJECTED');
++        acceptedAcks.add(result.acknowledgment);
++      }
++      return result;
++    } finally { a.executing=false; }
++  }
++  // A separate step, never called by the user or applet. Only approved aggregate
++  // fields, no user ID, vote receipt, session, proof, signature or raw vote.
++  async function publish(){
++    const outcome=ballot.finalize();
++    if(outcome.status==='OPEN')return deny('BALLOT_OPEN');
++    if(outcome.total<privacyMinimum)return deny('AGGREGATE_SUPPRESSED');
++    if(!publication)publication=publisherEnvelope({routine:'BETA TEST ROUTINE 007',sandbox:true,
++      kind:'aggregate-ballot-resolution',ballot:ballotId,...outcome},signer);
++    try {
++      const r=await fetch(storageBase+'/bundler/fixture/items',{method:'POST',headers:{'content-type':'application/json'},body:publication.bytes,redirect:'error',signal:AbortSignal.timeout(2000)});
++      if(!r.ok)return deny('STORAGE_UNAVAILABLE');
++      const receipt=await r.json();
++      if(receipt.id!==publication.id||receipt.sandbox!==true||typeof receipt.duplicate!=='boolean')return deny('RECEIPT_MISMATCH');
++      return {accepted:true,id:publication.id,duplicate:receipt.duplicate,settled:confirmed};
++    } catch {return deny('SUBMISSION_UNCERTAIN');}
++  }
++  async function verifyAndReconcile(){
++    if(!publication)return deny('NO_PUBLICATION');
++    try {
++      const r=await fetch(storageBase+'/fixture/items/'+publication.id,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(2000)});
++      if(!r.ok)return deny('RETRIEVAL_UNAVAILABLE');
++      if(r.headers.get('content-type')!=='application/json')return deny('INTEGRITY_MISMATCH');
++      const body=Buffer.from(await r.arrayBuffer());
++      if(hash(body)!==publication.digest||!validEnvelope(body,signer.publicKey,publication.id))return deny('INTEGRITY_MISMATCH');
++      if(r.headers.get('x-fixture-settled')!=='true')return deny('SETTLEMENT_PENDING');
++      const proof=Object.freeze({});completion.set(proof,new Set(acceptedAcks));
++      for(const ack of acceptedAcks){if(!ops.reconcile(ack,proof).accepted)throw Error('RECONCILIATION_REFUSED');}
++      const duplicate=confirmed;confirmed=true;
++      return {accepted:true,duplicate,reconciliation:'complete',digest:publication.digest};
++    } catch{return deny('VERIFICATION_UNAVAILABLE');}
++  }
++  // A suppressed outcome is terminal locally, not a successful permanent write.
++  // Do not strand accepted operations simply because public disclosure is inappropriate.
++  function reconcileSuppressed(){
++    const outcome=ballot.finalize();
++    if(outcome.status==='OPEN'||outcome.total>=privacyMinimum||publication)return deny('NOT_SUPPRESSED');
++    const proof=Object.freeze({});completion.set(proof,new Set(acceptedAcks));
++    for(const ack of acceptedAcks){if(!ops.reconcile(ack,proof).accepted)return deny('RECONCILIATION_REFUSED');}
++    const duplicate=privatelyReconciled;privatelyReconciled=true;
++    return {accepted:true,duplicate,reconciliation:'complete',publication:'suppressed-local-only'};
++  }
++  return {newClient,panel,authenticate,enroll,disconnect,prepare,execute,publish,verifyAndReconcile,reconcileSuppressed,
++    advance:ms=>{clock+=ms;},closeBallot:()=>{clock=Math.max(clock,closesAt);},storage,
++    storageBase,ballotId,authStats:()=>auth.summary(),summary:()=>({sandbox:true,
++      accepted:acceptedAcks.size,completed:ops.publicSummary().completed,storage_items:storage.stats().items,
++      live_token_transactions:0,permanent_publications:0}),
++    suspend:()=>ops.suspend(),resume:()=>ops.resume(),
++    forgedCompletion:(ack,proof)=>ops.reconcile(ack,proof),
++    revokeConsent:token=>{const a=approvals.get(token);if(a)a.consent=false;},
++    close:async()=>{await closeServer(walletServer);await closeServer(storage.server);}};
++}
++module.exports={createPipeline};
+diff --git a/tests/beta007-pipeline.test.js b/tests/beta007-pipeline.test.js
+new file mode 100644
+index 0000000..f79ed0b
+--- /dev/null
++++ b/tests/beta007-pipeline.test.js
+@@ -0,0 +1,56 @@
++'use strict';
++const test=require('node:test');
++const assert=require('node:assert/strict');
++const {generateKeyPairSync,sign,createHash}=require('node:crypto');
++const {createPipeline}=require('../scripts/beta007-harness');
++async function fixture(t,opts){const p=await createPipeline(opts);t.after(()=>p.close());return p;}
++async function member(p){const c=p.newClient();assert.equal(p.panel(c).connect(),'READY');assert.equal((await p.authenticate(c)).ok,true);assert.equal((await p.enroll(c,true)).amok_held,true);return c;}
++function vote(p,c,choice='yes',id){const a=p.prepare(c,{choice,consent:true,...(id?{id}:{})});assert.equal(a.accepted,true);const result=p.execute(c,a.token);assert.equal(result.accepted,true);return {token:a.token,result};}
++async function closed(t,opts){const p=await fixture(t,opts);const a=await member(p),b=await member(p);const v=vote(p,a),w=vote(p,b);p.closeBallot();return {p,a,b,v,w};}
++function noStorage(p){assert.equal(p.storage.stats().items,0);assert.equal(p.summary().completed,0);}
++for(const variant of ['extension','firefox-extension'])test(`Beta 007: ${variant} panel → real signature → AMOK → vote → signed aggregate → retrieval → reconciliation`,async t=>{
++  const {p,v,w}=await closed(t,{variant});
++  assert.notEqual(v.result.acknowledgment,w.result.acknowledgment);
++  const receipt=await p.publish();assert.equal(receipt.accepted,true);assert.equal(receipt.settled,false);
++  assert.deepEqual(await p.verifyAndReconcile(),{accepted:false,reason:'SETTLEMENT_PENDING'});
++  assert.equal(p.storage.settle(receipt.id),true);
++  assert.equal((await p.verifyAndReconcile()).reconciliation,'complete');
++  assert.deepEqual(p.summary(),{sandbox:true,accepted:2,completed:2,storage_items:1,live_token_transactions:0,permanent_publications:0});
++});
++test('Beta 007: extension CONNECT alone cannot confer identity or AMOK',async t=>{const p=await fixture(t),c=p.newClient();p.panel(c).connect();assert.equal(p.prepare(c,{consent:true}).reason,'SESSION_OR_AMOK_REQUIRED');noStorage(p);});
++test('Beta 007: genuine wallet authentication without extension connection cannot authorize',async t=>{const p=await fixture(t),c=p.newClient();assert.equal((await p.authenticate(c)).ok,true);await p.enroll(c,true);assert.equal(p.prepare(c,{consent:true}).reason,'SESSION_OR_AMOK_REQUIRED');noStorage(p);});
++test('Beta 007: wrong wallet signer cannot enroll or publish',async t=>{const p=await fixture(t),c=p.newClient();p.panel(c).connect();assert.equal((await p.authenticate(c,{wrongSigner:true})).ok,false);assert.equal((await p.enroll(c,true)).ok,false);noStorage(p);});
++test('Beta 007: foreign origin rejected by actual wallet HTTP service',async t=>{const p=await fixture(t),c=p.newClient();p.panel(c).connect();assert.equal((await p.authenticate(c,{origin:'https://untrusted.invalid'})).reason,'ORIGIN_REQUIRED');noStorage(p);});
++test('Beta 007: valid session without AMOK stays denied; enrollment requires explicit consent',async t=>{const p=await fixture(t),c=p.newClient();p.panel(c).connect();await p.authenticate(c);assert.equal((await p.enroll(c,false)).reason,'ENROLLMENT_CONSENT_REQUIRED');assert.equal(p.prepare(c,{consent:true}).reason,'SESSION_OR_AMOK_REQUIRED');noStorage(p);});
++test('Beta 007: simulated AMOK enrollment retry issues only one token',async t=>{const p=await fixture(t),c=await member(p);assert.equal((await p.enroll(c,true)).duplicate,true);assert.equal(p.authStats().issued,1);assert.equal(p.authStats().live_transactions,0);});
++test('Beta 007: disconnected and expired sessions invalidate prepared actions',async t=>{const p=await fixture(t),a=await member(p),b=await member(p);const x=p.prepare(a,{consent:true}),y=p.prepare(b,{consent:true});p.disconnect(a);assert.equal(p.execute(a,x.token).accepted,false);p.advance(300001);assert.equal(p.execute(b,y.token).accepted,false);noStorage(p);});
++test('Beta 007: reauthentication cannot reuse previous session approval',async t=>{const p=await fixture(t),c=await member(p),a=p.prepare(c,{consent:true});await p.authenticate(c);assert.equal(p.execute(c,a.token).accepted,false);assert.equal(vote(p,c).result.accepted,true);});
++test('Beta 007: consent not inferred from verified wallet',async t=>{const p=await fixture(t),c=await member(p);assert.equal(p.prepare(c,{consent:false}).reason,'CONSENT_REQUIRED');noStorage(p);});
++test('Beta 007: forged client proof and consent booleans cannot execute',async t=>{const p=await fixture(t),c=await member(p);assert.equal(p.execute(c,{credential_valid:true,zk_proof_verified:true,consent_active:true}).accepted,false);noStorage(p);});
++test('Beta 007: changing scope, action, mode, ID or choice invalidates authorization',async t=>{const p=await fixture(t),c=await member(p),a=p.prepare(c,{consent:true});for(const change of [{scope:'other'},{action:'license.accept'},{mode:'archive'},{id:'different-operation-id'},{choice:'no'}])assert.equal(p.execute(c,a.token,change).reason,'SCOPE_MISMATCH');assert.equal(p.summary().accepted,0);noStorage(p);});
++test('Beta 007: selecting new local function invalidates prior approval',async t=>{const p=await fixture(t),c=await member(p),a=p.prepare(c,{consent:true});p.panel(c).select('licenses','license');assert.equal(p.execute(c,a.token).reason,'PANEL_REFUSED');noStorage(p);});
++test('Beta 007: replacing review invalidates earlier approval even in same scope',async t=>{const p=await fixture(t),c=await member(p),a=p.prepare(c,{consent:true}),b=p.prepare(c,{consent:true,choice:'no'});assert.equal(p.execute(c,a.token).reason,'PANEL_REFUSED');assert.equal(p.execute(c,b.token).accepted,true);});
++test('Beta 007: withdrawing consent invalidates unused authorization',async t=>{const p=await fixture(t),c=await member(p),a=p.prepare(c,{consent:true});p.revokeConsent(a.token);assert.equal(p.execute(c,a.token).accepted,false);noStorage(p);});
++test('Beta 007: another wallet cannot spend a scoped authorization',async t=>{const p=await fixture(t),a=await member(p),b=await member(p),x=p.prepare(a,{consent:true});assert.equal(p.execute(b,x.token).accepted,false);noStorage(p);});
++test('Beta 007: disabled server applet denies despite active panel',async t=>{const p=await fixture(t,{enabled:false}),c=await member(p),x=p.prepare(c,{consent:true});assert.equal(p.execute(c,x.token).reason,'APPLET_DISABLED');noStorage(p);});
++test('Beta 007: unknown or unsupported applet is not promoted to a publication',async t=>{const p=await fixture(t),c=await member(p);assert.equal(p.prepare(c,{consent:true,action:'license.accept'}).reason,'SCOPE_MISMATCH');noStorage(p);});
++test('Beta 007: 1000 same-request retries return same ack and only one accepted vote',async t=>{const p=await fixture(t),c=await member(p),v=vote(p,c);for(let i=0;i<1000;i++){const r=p.execute(c,v.token);assert.equal(r.duplicate,true);assert.equal(r.acknowledgment,v.result.acknowledgment);}assert.equal(p.summary().accepted,1);noStorage(p);});
++test('Beta 007: new request ID cannot reuse ballot nullifier',async t=>{const p=await fixture(t),c=await member(p);vote(p,c);const a=p.prepare(c,{consent:true});assert.equal(p.execute(c,a.token).reason,'NULLIFIER_USED');assert.equal(p.summary().accepted,1);});
++test('Beta 007: same request ID cannot change choice or wallet',async t=>{const p=await fixture(t),a=await member(p),b=await member(p),id='beta007-fixed-intent-id';vote(p,a,'yes',id);const x=p.prepare(a,{choice:'no',consent:true,id}),y=p.prepare(b,{choice:'yes',consent:true,id});assert.equal(p.execute(a,x.token).reason,'REQUEST_CONFLICT');assert.equal(p.execute(b,y.token).reason,'REQUEST_CONFLICT');assert.equal(p.summary().accepted,1);});
++test('Beta 007: suspension blocks new votes, allows trusted pending reconciliation and then resume',async t=>{const p=await fixture(t),a=await member(p),b=await member(p),c=await member(p);vote(p,a);vote(p,b);p.suspend();const x=p.prepare(c,{consent:true});assert.equal(p.execute(c,x.token).reason,'SECURITY_SUSPENDED');assert.equal(p.resume().reason,'RECONCILIATION_PENDING');p.closeBallot();const r=await p.publish();p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).accepted,true);assert.equal(p.resume().accepted,true);});
++test('Beta 007: no raw or live count is published before ballot closes',async t=>{const p=await fixture(t),a=await member(p),b=await member(p);vote(p,a);vote(p,b);assert.equal((await p.publish()).reason,'BALLOT_OPEN');noStorage(p);});
++test('Beta 007: small or empty aggregate suppressed (fixture minimum, not privacy guarantee)',async t=>{const p=await fixture(t),c=await member(p);vote(p,c);p.closeBallot();assert.equal((await p.publish()).reason,'AGGREGATE_SUPPRESSED');noStorage(p);});
++test('Beta 007: aggregate stores outcome only, not individual vote receipts or identifiers',async t=>{const {p,v,w}=await closed(t);const r=await p.publish(),envelope=JSON.parse(p.storage.bytes(r.id)),payload=JSON.parse(envelope.payload);assert.deepEqual(payload,{routine:'BETA TEST ROUTINE 007',sandbox:true,kind:'aggregate-ballot-resolution',ballot:p.ballotId,status:'APPROVED',yes:2,no:0,abstain:0,total:2,proposal_approved:true});for(const ack of [v.result.acknowledgment,w.result.acknowledgment])assert.equal(envelope.payload.includes(ack),false);});
++test('Beta 007: tie publishes DNF report, not proposal approval',async t=>{const p=await fixture(t),a=await member(p),b=await member(p);vote(p,a,'yes');vote(p,b,'no');p.closeBallot();const r=await p.publish();const v=JSON.parse(JSON.parse(p.storage.bytes(r.id)).payload);assert.equal(v.status,'DNF');assert.equal(v.proposal_approved,false);});
++test('Beta 007: unsigned or foreign-signed upload rejected by local storage HTTP fixture',async t=>{const p=await fixture(t);const url=p.storageBase+'/bundler/fixture/items';const raw=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:'{"payload":"private data"}'});assert.equal(raw.status,403);const keys=generateKeyPairSync('ed25519'),payload='{}',signature=sign(null,Buffer.from(payload),keys.privateKey).toString('hex'),id=createHash('sha256').update(Buffer.from(signature,'hex')).digest('hex');const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({format:'idempotent-fixture-v1',id,payload,signature})});assert.equal(r.status,403);noStorage(p);});
++test('Beta 007: storage unavailable leaves reconciliation pending then retries',async t=>{const {p}=await closed(t);p.storage.unavailable(true);assert.equal((await p.publish()).reason,'STORAGE_UNAVAILABLE');noStorage(p);p.storage.unavailable(false);const r=await p.publish();assert.equal(r.accepted,true);assert.equal(p.summary().completed,0);p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).accepted,true);});
++test('Beta 007: lost acceptance response retry reuses identical item, no second object',async t=>{const {p}=await closed(t);p.storage.loseNextAck();assert.equal((await p.publish()).reason,'SUBMISSION_UNCERTAIN');assert.equal(p.storage.stats().items,1);const r=await p.publish();assert.equal(r.duplicate,true);assert.equal(p.storage.stats().items,1);assert.equal(p.summary().completed,0);p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).accepted,true);});
++test('Beta 007: HTTP 200 and settled flag cannot override changed bytes',async t=>{const {p}=await closed(t);const r=await p.publish();p.storage.settle(r.id);p.storage.tamper(true);assert.equal((await p.verifyAndReconcile()).reason,'INTEGRITY_MISMATCH');assert.equal(p.summary().completed,0);p.storage.tamper(false);assert.equal((await p.verifyAndReconcile()).accepted,true);});
++test('Beta 007: fake completion cannot reconcile; independent verification is idempotent',async t=>{const {p,v}=await closed(t);assert.equal(p.forgedCompletion(v.result.acknowledgment,{verified:true}).reason,'COMPLETION_REQUIRED');const r=await p.publish();p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).duplicate,false);assert.equal((await p.verifyAndReconcile()).duplicate,true);assert.equal(p.summary().completed,2);assert.equal((await p.publish()).duplicate,true);assert.equal(p.storage.stats().items,1);});
++test('Beta 007: logout blocks future action but does not erase accepted aggregate reconciliation',async t=>{const {p,a,b,v}=await closed(t);p.disconnect(a);p.disconnect(b);assert.equal(p.execute(a,v.token).accepted,false);const r=await p.publish();p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).accepted,true);assert.equal(p.summary().completed,2);});
++test('Beta 007: throttled local panel cannot prepare a vote even with AMOK',async t=>{const p=await fixture(t),c=await member(p),panel=p.panel(c);panel.select('voice','vote');for(let i=0;i<4;i++)panel.execute(false);assert.equal(panel.state(),'THROTTLED');assert.equal(p.prepare(c,{consent:true}).reason,'PANEL_REFUSED');noStorage(p);});
++test('Beta 007: meter disabled does not grant authorization',async t=>{const p=await fixture(t),c=await member(p);p.panel(c).toggleMeter();assert.equal(p.prepare(c,{consent:false}).reason,'CONSENT_REQUIRED');assert.equal(p.execute(c,{}).accepted,false);noStorage(p);});
++test('Beta 007: rejected result stays a rejection through signed storage and verification',async t=>{const p=await fixture(t),a=await member(p),b=await member(p);vote(p,a,'no');vote(p,b,'no');p.closeBallot();const r=await p.publish();const data=JSON.parse(JSON.parse(p.storage.bytes(r.id)).payload);assert.equal(data.status,'REJECTED');assert.equal(data.proposal_approved,false);p.storage.settle(r.id);assert.equal((await p.verifyAndReconcile()).accepted,true);});
++test('Beta 007: same wallet authenticates again and retains one AMOK and one ballot nullifier',async t=>{const p=await fixture(t),c=await member(p);vote(p,c);p.disconnect(c);p.panel(c).connect();assert.equal((await p.authenticate(c)).amok_held,true);assert.equal((await p.enroll(c,true)).duplicate,true);const a=p.prepare(c,{consent:true});assert.equal(p.execute(c,a.token).reason,'NULLIFIER_USED');assert.equal(p.authStats().issued,1);assert.equal(p.summary().accepted,1);});
++test('Beta 007: no publication or reconciliation when zero votes',async t=>{const p=await fixture(t);p.closeBallot();assert.equal((await p.publish()).reason,'AGGREGATE_SUPPRESSED');assert.equal((await p.verifyAndReconcile()).reason,'NO_PUBLICATION');noStorage(p);});
++test('Beta 007: privacy-suppressed result reconciles locally without permanent-publication claim',async t=>{const p=await fixture(t),c=await member(p);vote(p,c);assert.equal(p.reconcileSuppressed().reason,'NOT_SUPPRESSED');p.suspend();p.closeBallot();assert.equal((await p.publish()).reason,'AGGREGATE_SUPPRESSED');assert.equal(p.resume().accepted,false);const r=p.reconcileSuppressed();assert.deepEqual(r,{accepted:true,duplicate:false,reconciliation:'complete',publication:'suppressed-local-only'});assert.equal(p.reconcileSuppressed().duplicate,true);assert.equal(p.summary().completed,1);assert.equal(p.storage.stats().items,0);assert.equal(p.summary().permanent_publications,0);assert.equal(p.resume().accepted,true);});
