@@ -1,14 +1,18 @@
 {
-  "name": "idempotent-node",
-  "version": "0.1.0",
+  "name": "idempotent-live-connect",
+  "version": "0.8.2",
   "private": true,
   "description": "IDEMPOTENT BETA TEST ROUTINE",
-  "main": "server.js",
+  "main": "browser/beta008/app/server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node browser/beta008/app/server.js",
     "test": "node --test",
     "beta": "node scripts/beta-smoke.js",
     "wallet:beta": "node scripts/wallet-beta.js",
-    "beta:007": "node --test tests/beta007-pipeline.test.js"
+    "beta:007": "node --test tests/beta007-pipeline.test.js",
+    "build": "node --check browser/beta008/app/server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
