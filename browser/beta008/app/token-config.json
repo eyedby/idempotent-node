@@ -1,0 +1,15 @@
+{
+  "network": "mainnet-beta",
+  "amok_mint": "",
+  "amok_decimals": 9,
+  "amok_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "toke_mint": "",
+  "toke_decimals": 9,
+  "toke_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "onboarding_reward_base_units": "5000000000",
+  "mint_authority_toke": null,
+  "payout_enabled": false,
+  "onboarding_amok_base_units": "1000000000",
+  "onboarding_recipient": "authenticated_connecting_wallet",
+  "onboarding_enabled": false
+}

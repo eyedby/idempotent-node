@@ -25,7 +25,21 @@ Participation should be negotiated, not presumed. Identity verification should n
 - Transparent rules and accountable governance.
 - Reproducible testing before deployment.
 
-## Development Status
+## Latest development checkpoint — December 28, 2026
+
+**BETA TEST ROUTINES 001–008 — 181 automated tests passed, zero failed.**
+
+Beta 007 verified the offline authorization and storage reconciliation pipeline.
+
+Beta 008 demonstrated live wallet authentication, on-chain AMOK credential verification, and HTTP 200 responses from the private AR.IO gateway and idempotent.ar.io. The combined gateway check took 382 ms in one observed sample.
+
+No token transfers, production applet execution or permanent publication occurred.
+
+- [Beta 007 testing report](docs/testing/BETA-007-PIPELINE.md)
+- [Beta 008 live testing report](docs/testing/BETA-008-LIVE-CONNECT.md)
+- [Beta 008 source](browser/beta008/README.md)
+
+## Earlier development checkpoint — Beta 006
 
 **BETA TEST ROUTINES 001–006 — 125 automated tests passed, 0 failed**
 
@@ -75,7 +89,7 @@ npm run wallet:beta
 
 The existing hosted Node.js service is unchanged. Wallet, credential, proof, rewards and voting fixtures must not be mistaken for live ledger integration. No real token issuance, burning, transfers or permanent publication occur during these tests.
 
-### Next milestone: Beta 007 (planned)
+### Earlier planned release-verification work
 
 Independent, fail-closed release verification using a trusted public key and a signed manifest, followed by AR.IO and SNS delivery comparisons, cross-browser installation checks and automated GitHub CI. A verified release alone does not grant access or authorize an action.
 

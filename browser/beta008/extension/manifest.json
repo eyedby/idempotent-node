@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "KeepAIon \u2014 IDEMPOTENT Live Connect",
+  "version": "0.8.2",
+  "description": "Real wallet connection and read-only AMOK verification with your KeepAIon server.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3QMIFlAMPKLFy+7ekFmB25DHpZ8C9rv/QKtfNCKHiNJtWns+plwczz1NL+D+/t53eT6bi0+drSNFs2bwWSKNlnCuIJOT1r5iznkUNMs1AQpivADuyiRrWJt58C7nbSBdBofqxl1EB9Zsh+1NbJQhVzdbdDnQE4z25MjnRPAA7GjDgWK6OkLDZpie1ErMZaX2Xf3seuL67vJK2aGkcUZlG1Yql/YP0+VTSvAhtyhI4bLCMB634KzyQjTAUuW6FcTbLyjkfSHkZvYtmh2k1sAfJvw6VKuRpdrz3eJcV0N8XWdfFM7MhSUhe6s+A9OOiRA1KSd7MydtWzrquB05mGa4FQIDAQAB",
+  "action": {
+    "default_title": "KeepAIon Live Connect",
+    "default_popup": "popup.html"
+  },
+  "host_permissions": [
+    "https://example-codespace-3000.app.github.dev/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://example-codespace-3000.app.github.dev; style-src 'self'; base-uri 'none'; form-action 'none'"
+  }
+}
