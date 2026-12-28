@@ -47,7 +47,7 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,ho
     ['localhost:3000','127.0.0.1:3000','[::1]:3000','localhost','127.0.0.1','[::1]'].includes(req.headers.host);
   if(hostedPreview && req.headers.host!==url.host && req.method==='GET' && ['/','/health','/connect/health'].includes(req.url)){
     if(req.url==='/connect/health')console.warn('PREVIEW_HEALTH_HOST',JSON.stringify({host:req.headers.host,expected:url.host}));
-    return finish(200,{ok:true,application:'IDEMPOTENT-LIVE-CONNECT',version:'0.8.2',mode:'hosted-preview',authentication_host_verified:false,permanent_writes:false,payout_enabled:false});
+    return finish(200,{ok:true,application:'IDEMPOTENT-LIVE-CONNECT',version:'0.8.3',mode:'hosted-preview',authentication_host_verified:false,permanent_writes:false,payout_enabled:false});
   }
   if(req.headers.host !== url.host && !proxyHost){
     console.warn('HOST_DENIED', JSON.stringify({host:req.headers.host,forwardedHost:req.headers['x-forwarded-host'],expected:url.host}));
@@ -58,7 +58,7 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,ho
   // Supports Passenger forwarding either its mount-relative path or the full /connect prefix.
   if(route==='/connect')route='/';else if(route.startsWith('/connect/'))route=route.slice('/connect'.length);
   if(req.method==='GET'&&req.url==='/connect'){res.writeHead(308,{Location:'/connect/'});return res.end();}
-  if(req.method==='GET'&&route==='/health')return finish(200,{ok:true,application:'IDEMPOTENT-LIVE-CONNECT',version:'0.8.2',wallet_signature:'ed25519',amok_configured:!!amokMint,permanent_writes:false,zkp_enabled:false,payout_enabled:false});
+  if(req.method==='GET'&&route==='/health')return finish(200,{ok:true,application:'IDEMPOTENT-LIVE-CONNECT',version:'0.8.3',wallet_signature:'ed25519',amok_configured:!!amokMint,permanent_writes:false,zkp_enabled:false,payout_enabled:false});
   if(req.method==='GET'&&Object.hasOwn(assets,route)){const [file,type]=assets[route];res.writeHead(200,{'Content-Type':type});return res.end(fs.readFileSync(path.join(__dirname,'public',file)));}
   if(req.method==='OPTIONS'&&extensionRoutes.has(route)&&origin===extensionOrigin){res.writeHead(204);return res.end();}
   if(req.method!=='POST'||!websiteRoutes.has(route)&&!extensionRoutes.has(route))return finish(404,{ok:false,reason:'NOT_FOUND'});
@@ -122,6 +122,6 @@ if(require.main===module){
  const privateDir=hostedPreviewUrl?fs.mkdtempSync(path.join(os.tmpdir(),'idempotent-preview-')):path.join(os.homedir(),'.idempotent-live-connect');
  fs.mkdirSync(privateDir,{recursive:true,mode:0o700});fs.chmodSync(privateDir,0o700);
  const server=createService({hostedPreviewUrl,publicUrl:hostedPreviewUrl||process.env.PUBLIC_URL||codespaceUrl,dbFile:path.join(privateDir,'sessions.sqlite'),amokMint:process.env.AMOK_MINT||cfg.amok_mint,amokProgram:cfg.amok_program,rpc:process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com'});
- server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('IDEMPOTENT 0.8.2 listening on port '+server.address().port+'; mode: '+(hostedPreviewUrl?'hosted preview; private gateway disabled':'standalone')));
+ server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('IDEMPOTENT 0.8.3 listening on port '+server.address().port+'; mode: '+(hostedPreviewUrl?'hosted preview; private gateway disabled':'standalone')));
 }
 module.exports={createService,verifyWallet,decodeAddress};
