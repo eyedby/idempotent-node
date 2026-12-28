@@ -1,0 +1,13 @@
+{
+  "name": "idempotent-live-connect",
+  "version": "0.8.2",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

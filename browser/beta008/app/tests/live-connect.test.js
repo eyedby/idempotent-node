@@ -1,0 +1,85 @@
+'use strict';const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{generateKeyPairSync,sign,createHash}=require('node:crypto');const {createService}=require('../server');const origin=require('../extension-origin.json').origin,web='https://beta.keepaion.com';const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function base58(b){let n=BigInt('0x'+b.toString('hex')),s='';while(n>0n){s=alphabet[Number(n%58n)]+s;n/=58n;}let zeros=0;while(zeros<b.length&&b[zeros]===0)zeros++;return '1'.repeat(zeros)+s;}
+function wallet(){const k=generateKeyPairSync('ed25519');return {key:k.privateKey,address:base58(k.publicKey.export({type:'spki',format:'der'}).subarray(-32))};}
+async function fixture(t,options={}){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'idempotent-live-'));let now=Date.now();const server=createService({dbFile:path.join(dir,'state.sqlite'),now:()=>now,...options});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections();});fs.rmSync(dir,{recursive:true,force:true});});const call=(p,body,opts={})=>new Promise((resolve,reject)=>{const method=opts.method||'POST',data=body===undefined?'':JSON.stringify(body);const headers={Host:opts.host||'beta.keepaion.com',...(method==='POST'?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{}),...(opts.origin===null?{}:{Origin:opts.origin||origin}),...(opts.token?{Authorization:'Bearer '+opts.token}:{}),...(opts.site?{'Sec-Fetch-Site':opts.site}:{})};const req=http.request({host:'127.0.0.1',port:server.address().port,path:'/connect'+p,method,headers},res=>{let text='';res.setEncoding('utf8');res.on('data',c=>text+=c);res.on('end',()=>{let json;try{json=JSON.parse(text);}catch{}resolve({status:res.statusCode,json,text,headers:res.headers});});});req.on('error',reject);req.end(data);});return {call,advance:ms=>now+=ms};}
+async function start(f){const r=await f.call('/api/pair/create',{});assert.equal(r.status,201);return r.json;}
+async function challenge(f,p,w){const r=await f.call('/api/challenge',{id:p.id,wallet:w.address},{origin:web});assert.equal(r.status,200);return r.json;}
+async function authenticate(f,p,w,c,key=w.key){return f.call('/api/authenticate',{id:p.id,wallet:w.address,signature:sign(null,Buffer.from(c.message),key).toString('hex')},{origin:web});}
+async function claim(f,p,w){return f.call('/api/pair/claim',{id:p.id,key:p.key,wallet:w.address});}
+async function connected(f){const p=await start(f),w=wallet(),c=await challenge(f,p,w);assert.equal((await authenticate(f,p,w,c)).status,200);const s=await claim(f,p,w);assert.equal(s.status,200);return {p,w,s:s.json};}
+test('health and real wallet connection page reachable on mounted path',async t=>{const f=await fixture(t);const h=await f.call('/health',undefined,{method:'GET'});assert.equal(h.json.application,'IDEMPOTENT-LIVE-CONNECT');assert.equal(h.json.amok_configured,false);assert.equal(h.json.permanent_writes,false);const page=await f.call('/',undefined,{method:'GET'});assert.match(page.text,/Connect Phantom/);assert.match(page.headers['content-security-policy'],/frame-ancestors 'none'/);assert.equal((await f.call('/server.js',undefined,{method:'GET'})).status,404);});
+test('real Ed25519 wallet proof returns exact address to requesting extension then establishes session',async t=>{const f=await fixture(t);const p=await start(f),w=wallet(),c=await challenge(f,p,w);assert.match(c.message,/No token transfer/);assert.match(c.message,new RegExp(p.id));assert.equal((await f.call('/api/pair/poll',{id:p.id,key:p.key})).json.state,'challenge');assert.equal((await authenticate(f,p,w,c)).status,200);const poll=await f.call('/api/pair/poll',{id:p.id,key:p.key});assert.equal(poll.json.wallet,w.address);const s=await claim(f,p,w);assert.equal(s.json.wallet,w.address);assert.equal((await f.call('/api/status',{},{token:s.json.token})).json.wallet_authenticated,true);});
+test('missing mint refuses AMOK and archive handoff; no synthetic credential',async t=>{const f=await fixture(t);const {s}=await connected(f);const r=await f.call('/api/status',{},{token:s.token});assert.equal(r.json.amok_reason,'AMOK_MINT_NOT_CONFIGURED');assert.equal(r.json.amok_eligible,false);assert.equal(r.json.action_permitted,false);f.advance(3001);assert.equal((await f.call('/api/archive',{},{token:s.token})).status,403);assert.equal((await f.call('/api/gateway',{},{token:s.token})).status,403);});
+test('configured balance adapter is called with exact wallet and mint; eligible archive handoff, still no applet authority',async t=>{const mint=wallet().address;let seen;const f=await fixture(t,{amokMint:mint,balanceCheck:async o=>{seen=o;return {verified:true,eligible:true};}});const {s,w}=await connected(f);const r=await f.call('/api/status',{},{token:s.token});assert.equal(seen.owner,w.address);assert.equal(seen.mint,mint);assert.equal(r.json.amok_eligible,true);assert.equal(r.json.action_permitted,false);f.advance(3001);assert.equal((await f.call('/api/archive',{},{token:s.token})).json.url,'https://idempotent.ar.io/');});
+test('wrong signer, forged signature, replay and expired challenge cannot establish session',async t=>{const f=await fixture(t);const p=await start(f),w=wallet(),c=await challenge(f,p,w);assert.equal((await authenticate(f,p,w,c,wallet().key)).status,403);assert.equal((await authenticate(f,p,w,c)).status,403);assert.equal((await claim(f,p,w)).status,403);const c2=await challenge(f,p,w);f.advance(90001);assert.equal((await authenticate(f,p,w,c2)).status,403);});
+test('secret and correct candidate wallet required; repeat claim returns same token without a second session',async t=>{const f=await fixture(t);const p=await start(f),w=wallet(),c=await challenge(f,p,w);await authenticate(f,p,w,c);assert.equal((await f.call('/api/pair/poll',{id:p.id,key:'a'.repeat(64)})).status,403);assert.equal((await claim(f,p,wallet())).status,403);const a=await claim(f,p,w),b=await claim(f,p,w);assert.equal(a.status,200);assert.equal(a.json.token,b.json.token);assert.equal(a.json.expires,b.json.expires);await f.call('/api/logout',{},{token:a.json.token});assert.equal((await claim(f,p,w)).status,403);});
+test('origin and host deny wrong website or extension and unknown route returns 404',async t=>{const f=await fixture(t);assert.equal((await f.call('/api/pair/create',{},{origin:'https://evil.invalid'})).status,403);assert.equal((await f.call('/api/pair/create',{},{host:'wrong.invalid'})).status,403);const p=await start(f);assert.equal((await f.call('/api/challenge',{id:p.id,wallet:wallet().address},{origin:'https://evil.invalid'})).status,403);assert.equal((await f.call('/api/mint',{})).status,404);});
+test('logout and expiry deny every subsequent status or gateway call',async t=>{const f=await fixture(t);const {s}=await connected(f);await f.call('/api/logout',{},{token:s.token});assert.equal((await f.call('/api/status',{},{token:s.token})).status,403);const next=await connected(f);f.advance(300001);assert.equal((await f.call('/api/gateway',{},{token:next.s.token})).status,403);});
+test('gateway read uses only fixed loopback gateway and public archive and no user address, token, body or cookie',async t=>{const calls=[];const f=await fixture(t,{amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),gatewayFetch:async (u,o)=>{calls.push([u,o]);return {status:200,headers:new Headers({'content-type':'text/html'})};}});const {s,w}=await connected(f);const r=await f.call('/api/gateway',{},{token:s.token});assert.equal(r.json.gateway.http,200);assert.equal(r.json.permanent_write,false);assert.deepEqual(calls.map(c=>c[0]),['http://127.0.0.1:4000/ar-io/healthcheck','https://idempotent.ar.io/']);for(const [u,o] of calls){assert.equal(o.method,u.startsWith('http://127.0.0.1:4000/')?'GET':'HEAD');assert.equal(o.credentials,'omit');assert.equal(o.redirect,'manual');assert.equal(o.headers,undefined);assert.equal(o.body,undefined);assert.ok(!u.includes(w.address)&&!u.includes(s.token));}assert.equal((await f.call('/api/gateway',{},{token:s.token})).status,429);});
+test('pair cancellation prevents subsequent challenge',async t=>{const f=await fixture(t),p=await start(f);assert.equal((await f.call('/api/pair/cancel',{id:p.id,key:p.key})).status,200);assert.equal((await f.call('/api/challenge',{id:p.id,wallet:wallet().address},{origin:web})).status,403);});
+test('Chrome manifest stable public key matches service allowlisted origin and permission is narrowly scoped',()=>{const m=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../extension/manifest.json'),'utf8'));const id=createHash('sha256').update(Buffer.from(m.key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,x=>String.fromCharCode(97+parseInt(x,16)));assert.equal('chrome-extension://'+id,origin);assert.deepEqual(m.host_permissions,['https://example-codespace-3000.app.github.dev/*']);assert.equal(m.content_scripts,undefined);assert.equal(m.permissions,undefined);});
+
+test('wallet without eligible AMOK cannot trigger a gateway request or platform archive handoff',async t=>{let calls=0;const f=await fixture(t,{amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:false}),gatewayFetch:async()=>{calls++;throw Error('should not be called');}});const {s}=await connected(f);assert.equal((await f.call('/api/gateway',{},{token:s.token})).status,403);assert.equal((await f.call('/api/archive',{},{token:s.token})).status,403);assert.equal(calls,0);});
+
+test('Codespace origin matches forwarded app; other origins and gateway URLs refused',async t=>{
+const publicUrl='https://example-codespace-3000.app.github.dev/connect/';
+const f=await fixture(t,{publicUrl});
+const p=await f.call('/api/pair/create',{}, {host:new URL(publicUrl).host});
+assert.equal(p.status,201);
+assert.equal(p.json.connect_url,publicUrl+'#pair='+p.json.id);
+assert.equal((await f.call('/api/pair/create',{}, {host:'beta.keepaion.com'})).status,403);
+assert.throws(()=>createService({publicUrl:'https://evil.invalid/connect/',dbFile:':memory:'}),/INVALID_PUBLIC_URL/);
+assert.throws(()=>createService({gatewayHealthUrl:'https://evil.invalid/',dbFile:':memory:'}),/INVALID_GATEWAY_ADDRESS/);
+});
+
+test('direct bookmarks can sign in without an extension pair; browser pair secret and channel required',async t=>{
+ const f=await fixture(t,{amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true})});
+ const p=await f.call('/api/browser/pair/create',{},{origin:web});assert.equal(p.status,201);
+ const w=wallet();
+ assert.equal((await f.call('/api/challenge',{id:p.json.id,wallet:w.address},{origin:web})).status,403);
+ const c=await f.call('/api/challenge',{id:p.json.id,wallet:w.address,key:p.json.key},{origin:web});assert.equal(c.status,200);
+ const signature=sign(null,Buffer.from(c.json.message),w.key).toString('hex');
+ assert.equal((await f.call('/api/authenticate',{id:p.json.id,wallet:w.address,signature,key:p.json.key},{origin:web})).status,200);
+ assert.equal((await f.call('/api/pair/claim',{id:p.json.id,key:p.json.key,wallet:w.address})).status,403);
+ const s=await f.call('/api/browser/pair/claim',{id:p.json.id,key:p.json.key,wallet:w.address},{origin:web});assert.equal(s.status,200);
+ assert.equal((await f.call('/api/status',{},{token:s.json.token})).status,403);
+ assert.equal((await f.call('/api/browser/status',{},{origin:web,token:s.json.token})).json.amok_eligible,true);
+ assert.equal((await f.call('/api/browser/logout',{},{origin:web,token:s.json.token})).status,200);
+ assert.equal((await f.call('/api/browser/status',{},{origin:web,token:s.json.token})).status,403);
+});
+test('browser endpoints reject foreign or absent origins and extension sessions',async t=>{
+ const f=await fixture(t);
+ for(const o of ['https://evil.invalid',null,origin])assert.equal((await f.call('/api/browser/pair/create',{},{origin:o})).status,403);
+ const {s}=await connected(f);assert.equal((await f.call('/api/browser/status',{},{origin:web,token:s.token})).status,403);
+});
+
+test('Codespace Host exception is scoped', async t=>{
+ const prev=process.env.CODESPACE_NAME;
+ t.after(()=>{if(prev===undefined)delete process.env.CODESPACE_NAME;else process.env.CODESPACE_NAME=prev;});
+ process.env.CODESPACE_NAME='example-codespace';
+ const f=await fixture(t,{publicUrl:'https://example-codespace-3000.app.github.dev/connect/'});
+ assert.equal((await f.call('/health',undefined,{method:'GET',host:'localhost:3000'})).status,200);
+ assert.equal((await f.call('/health',undefined,{method:'GET',host:'wrong.invalid'})).status,403);
+ const prod=await fixture(t);
+ assert.equal((await prod.call('/health',undefined,{method:'GET',host:'localhost:3000'})).status,403);
+ process.env.CODESPACE_NAME='wrong-codespace';
+ assert.equal((await f.call('/health',undefined,{method:'GET',host:'localhost:3000'})).status,403);
+});
+test('Rewritten origin completes signed wallet session', async t=>{
+ const prev=process.env.CODESPACE_NAME;
+ t.after(()=>{if(prev===undefined)delete process.env.CODESPACE_NAME;else process.env.CODESPACE_NAME=prev;});
+ process.env.CODESPACE_NAME='example-codespace';
+ const f=await fixture(t,{publicUrl:'https://example-codespace-3000.app.github.dev/connect/'});
+ const ext={host:'localhost:3000'},web={...ext,origin:'https://localhost:3000',site:'same-origin'};
+ const p=(await f.call('/api/pair/create',{},ext)).json,w=wallet(),b={id:p.id,wallet:w.address};
+ for(const o of [{...web,site:'cross-site'},{...web,site:undefined},{...web,origin:'https://evil.invalid'},{...web,origin:null}])
+  assert.equal((await f.call('/api/challenge',b,o)).json.reason,'ORIGIN_DENIED');
+ const c=await f.call('/api/challenge',b,web);assert.equal(c.status,200);
+ const sig=sign(null,Buffer.from(c.json.message),w.key).toString('hex');
+ assert.equal((await f.call('/api/authenticate',{...b,signature:sig},web)).status,200);
+ const s=await f.call('/api/pair/claim',{...b,key:p.key},ext);assert.equal(s.status,200);
+ const r=await f.call('/api/status',{}, {...ext,token:s.json.token});
+ assert.equal(r.json.wallet_authenticated,true);
+ assert.equal(r.json.amok_eligible,false);
+ assert.equal(r.json.action_permitted,false);
+});
