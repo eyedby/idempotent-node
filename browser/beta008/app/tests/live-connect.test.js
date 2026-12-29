@@ -83,3 +83,29 @@ test('Rewritten origin completes signed wallet session', async t=>{
  assert.equal(r.json.amok_eligible,false);
  assert.equal(r.json.action_permitted,false);
 });
+
+test('Hosted preview: strict origin and authenticated session',async t=>{
+ const url='https://example.preview.c37.airoapp.ai/connect/',host=new URL(url).host,origin=new URL(url).origin;
+ const f=await fixture(t,{publicUrl:url,hostedPreviewUrl:url,amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),gatewayFetch:async()=>{throw Error('unexpected gateway call');}});
+ assert.throws(()=>createService({publicUrl:'https://evil.invalid/connect/',hostedPreviewUrl:'https://evil.invalid/connect/',dbFile:':memory:'}),/INVALID_HOSTED_PREVIEW_URL/);
+ const h=await f.call('/health',undefined,{method:'GET',host:'localhost:20010'});
+ assert.equal(h.status,200);
+ assert.equal(h.json.authentication_host_verified,false);
+ assert.equal((await f.call('/',undefined,{method:'GET',host:'localhost:20010'})).status,403);
+ assert.equal((await f.call('/api/browser/pair/create',{}, {host:'localhost:20010',origin})).status,403);
+ assert.equal((await f.call('/api/browser/pair/create',{}, {host,origin:'https://evil.invalid'})).status,403);
+ const b={host,origin};
+ const w=wallet(),p=(await f.call('/api/browser/pair/create',{},b)).json;
+ const input={id:p.id,key:p.key,wallet:w.address};
+ const c=await f.call('/api/challenge',input,b);
+ assert.equal(c.status,200);
+ const signature=sign(null,Buffer.from(c.json.message),w.key).toString('hex');
+ assert.equal((await f.call('/api/authenticate',{...input,signature},b)).status,200);
+ const r=await f.call('/api/browser/pair/claim',input,b);
+ assert.equal(r.status,200);
+ const auth={...b,token:r.json.token};
+ const status=await f.call('/api/browser/status',{},auth);
+ assert.equal(status.json.amok_eligible,true);
+ assert.equal(status.json.action_permitted,false);
+ assert.equal((await f.call('/api/browser/gateway',{},auth)).json.reason,'PRIVATE_GATEWAY_NOT_CONFIGURED');
+});

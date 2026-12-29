@@ -1,6 +1,6 @@
 {
   "name": "idempotent-live-connect",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "main": "server.js",
   "engines": {
@@ -9,5 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0"
   }
 }
