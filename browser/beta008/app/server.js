@@ -5,14 +5,16 @@ const {randomBytes,createHash,createHmac,createPublicKey,verify,timingSafeEqual}
 const {DatabaseSync}=require('node:sqlite');
 const {checkAmokBalance,isSolanaAddress}=require('./amok-balance');
 const extensionOrigin=require('./extension-origin.json').origin;
-const codespaceUrl='https://example-codespace-3000.app.github.dev/connect/';
+const codespaceName=process.env.IDEMPOTENT_TEST_CODESPACE_NAME||'example-codespace';
+if(!/^[a-z0-9-]+$/.test(codespaceName))throw Error('INVALID_CODESPACE_NAME');
+const codespaceUrl='https://'+codespaceName+'-3000.app.github.dev/connect/';
 const allowedPublicUrls=new Set(['https://keepaion.com/connect/','https://beta.keepaion.com/connect/',codespaceUrl]);
 const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const digest=x=>createHash('sha256').update(x).digest('hex'),random=()=>randomBytes(32).toString('hex');
 const hex64=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function decodeAddress(x){if(!isSolanaAddress(x))throw Error('INVALID_WALLET');let n=0n;for(const c of x)n=n*58n+BigInt(B58.indexOf(c));let h=n.toString(16);if(h.length%2)h='0'+h;return Buffer.concat([Buffer.alloc(x.match(/^1*/)[0].length),n===0n?Buffer.alloc(0):Buffer.from(h,'hex')]);}
 function verifyWallet(wallet,message,signature){try{if(typeof signature!=='string'||!/^[a-f0-9]{128}$/.test(signature))return false;const raw=decodeAddress(wallet);const pk=createPublicKey({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),raw]),format:'der',type:'spki'});return verify(null,Buffer.from(message,'utf8'),pk,Buffer.from(signature,'hex'));}catch{return false;}}
-function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,hostedPreviewUrl='',amokMint='',amokProgram,amokDecimals=9,rpc='https://api.mainnet-beta.solana.com',now=Date.now,balanceCheck=checkAmokBalance,gatewayFetch=fetch,gatewayHealthUrl='http://127.0.0.1:4000/ar-io/healthcheck'}={}){
+function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,walletRegistry=null,hostedPreviewUrl='',amokMint='',amokProgram,amokDecimals=9,rpc='https://api.mainnet-beta.solana.com',now=Date.now,balanceCheck=checkAmokBalance,gatewayFetch=fetch,gatewayHealthUrl='http://127.0.0.1:4000/ar-io/healthcheck'}={}){
  const url=new URL(publicUrl);
  const hostedPreview=hostedPreviewUrl===url.href && /^https:\/\/[a-z0-9-]+\.preview\.[a-z0-9-]+\.airoapp\.ai\/connect\/$/.test(url.href);
  if(hostedPreviewUrl&&!hostedPreview)throw Error('INVALID_HOSTED_PREVIEW_URL');
@@ -43,7 +45,7 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,ho
   const origin=req.headers.origin;res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   // cPanel's public HTTPS reverse proxy must preserve the original public Host.
   const proxyHost = url.href === codespaceUrl &&
-    process.env.CODESPACE_NAME === 'example-codespace' &&
+    process.env.CODESPACE_NAME === codespaceName &&
     ['localhost:3000','127.0.0.1:3000','[::1]:3000','localhost','127.0.0.1','[::1]'].includes(req.headers.host);
   if(hostedPreview && req.headers.host!==url.host && req.method==='GET' && ['/','/health','/connect/health'].includes(req.url)){
     if(req.url==='/connect/health')console.warn('PREVIEW_HEALTH_HOST',JSON.stringify({host:req.headers.host,expected:url.host}));
@@ -108,20 +110,37 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,ho
     }
     else {const ts=now();const lock=run('UPDATE sessions SET checked_at=? WHERE token_hash=? AND checked_at<=? AND expires>?',ts,s.token_hash,ts-3000,ts);if(lock.changes!==1)return finish(429,{ok:false,reason:'WAIT_BEFORE_RECHECK'});const b=await balance(s);const current=session(req,channel);if(!current)return finish(403,{ok:false,reason:'SESSION_EXPIRED'});
      if(route==='/api/archive')out=b.eligible?status(200,'ARCHIVE_HANDOFF',{url:'https://idempotent.ar.io/'}):status(403,b.reason);
-     else out=status(200,'SESSION_STATUS',{wallet:s.wallet,wallet_authenticated:true,amok_verified:b.verified,amok_eligible:b.eligible,amok_reason:b.reason,consent_active:false,zk_proof_verified:false,action_permitted:false,expires:s.expires});
+     else {
+        let registry=null;
+        if(walletRegistry && b.verified===true){
+          try{
+            registry=await walletRegistry.observe(s.wallet,b);
+          }catch(err){
+        console.error('MYSQL_REGISTRY_ERROR',err.code||err.name,err.errno||'');
+        return finish(503,{ok:false,reason:'DATABASE_UNAVAILABLE'});
+          }
+          if(!session(req,channel))
+            return finish(403,{ok:false,reason:'SESSION_EXPIRED'});
+        }
+        out=status(200,'SESSION_STATUS',{...(walletRegistry?{registry}:{}),wallet:s.wallet,wallet_authenticated:true,amok_verified:b.verified,amok_eligible:b.eligible,amok_reason:b.reason,consent_active:false,zk_proof_verified:false,action_permitted:false,expires:s.expires});}
     }
    }
    finish(out.http,out.json);
   }catch(err){console.error('IDEMPOTENT live connect request failed:',err.code||err.name);finish(503,{ok:false,reason:'SERVICE_UNAVAILABLE'});}
  });
- server.on('close',()=>db.close());return server;
+ server.on('close',()=>{
+          db.close();
+          if(walletRegistry?.close)
+            Promise.resolve(walletRegistry.close()).catch(()=>{});
+        });return server;
 }
 if(require.main===module){
  const hostedPreviewUrl=process.env.GODADDY_PREVIEW_URL||'';
  const cfg=require('./token-config.json');
  const privateDir=hostedPreviewUrl?fs.mkdtempSync(path.join(os.tmpdir(),'idempotent-preview-')):path.join(os.homedir(),'.idempotent-live-connect');
  fs.mkdirSync(privateDir,{recursive:true,mode:0o700});fs.chmodSync(privateDir,0o700);
- const server=createService({hostedPreviewUrl,publicUrl:hostedPreviewUrl||process.env.PUBLIC_URL||codespaceUrl,dbFile:path.join(privateDir,'sessions.sqlite'),amokMint:process.env.AMOK_MINT||cfg.amok_mint,amokProgram:cfg.amok_program,rpc:process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com'});
+ const walletRegistry=require('./mysql-registry').fromEnvironment();
+ const server=createService({walletRegistry,hostedPreviewUrl,publicUrl:hostedPreviewUrl||process.env.PUBLIC_URL||codespaceUrl,dbFile:path.join(privateDir,'sessions.sqlite'),amokMint:process.env.AMOK_MINT||cfg.amok_mint,amokProgram:cfg.amok_program,rpc:process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com'});
  server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('IDEMPOTENT 0.8.3 listening on port '+server.address().port+'; mode: '+(hostedPreviewUrl?'hosted preview; private gateway disabled':'standalone')));
 }
 module.exports={createService,verifyWallet,decodeAddress};

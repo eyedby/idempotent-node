@@ -146,6 +146,10 @@ async function signIn(a,account){
     const r=await api('browser/status',{},s.token);ensure(a);
     if(r.amok_verified&&r.amok_eligible){
       show('Signed in.');display('eligibility','AMOK credential verified. Applet permissions remain separate.');
+      if(r.registry){
+        display('eligibility','AMOK verified. Database registration: '+(r.registry.recorded?'confirmed':'not recorded')+'. Account: '+(r.registry.account_status||'unknown')+'. TOKE permission: '+(r.registry.permission_status||'none')+'.');
+        return;
+      }
       try{const g=await api('browser/gateway',{},s.token);if(active===a)display('gateway','Private AR.IO Core: HTTP '+(g.gateway.http??'unreachable')+' | IDEMPOTENT: HTTP '+(g.archive.http??'unreachable'));}catch{if(active===a)display('gateway','Gateway check unavailable.');}
     }else if(r.amok_verified){show('Wallet authenticated.');display('eligibility','AMOK credential not held. Enrollment required; initial token distribution is not enabled.');}
     else{show('Wallet authenticated.');display('eligibility','AMOK could not be verified. Platform access denied.');}
