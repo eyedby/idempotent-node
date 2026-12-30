@@ -21,7 +21,7 @@ test('Qualified applet access', () => {
 });
 
 test('Individual permission restrictions', () => {
-  for (const p of ['pending','suspended','revoked','unassigned'])
+  for (const p of ['pending','granted-invalid','denied','suspended','revoked','unassigned'])
     assert.equal(evaluatePermission({...valid,permission_status:p}).permitted,false);
 });
 

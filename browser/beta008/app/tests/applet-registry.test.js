@@ -1,0 +1,13 @@
+'use strict';
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createAppletRegistry } = require("../applets/registry");
+const valid = {account_status:"active",amok_status:"eligible",applet_code:"TOKE",applet_enabled:1,permission_status:"granted"};
+const registry = rows => createAppletRegistry({execute:async()=>[rows]});
+test("Exact lookup parameters", async()=>{const r=createAppletRegistry({execute:async(sql,params)=>{assert.deepEqual(params,["TEST_WALLET","TOKE"]);return [[valid]];}});assert.equal((await r.lookup("TEST_WALLET","TOKE")).applet_enabled,true);});
+test("Disabled applet",async()=>{assert.equal((await registry([{...valid,applet_enabled:0}]).lookup("TEST_WALLET","TOKE")).applet_enabled,false);});
+test("Unassigned permission",async()=>{assert.equal((await registry([{...valid,permission_status:null}]).lookup("TEST_WALLET","TOKE")).permission_status,null);});
+test("Missing record",async()=>{assert.equal(await registry([]).lookup("TEST_WALLET","TOKE"),null);});
+test("Duplicate records",async()=>{assert.equal(await registry([valid,valid]).lookup("TEST_WALLET","TOKE"),null);});
+test("Unexpected enabled values",async()=>{for(const v of [null,2,"1",undefined])assert.equal((await registry([{...valid,applet_enabled:v}]).lookup("TEST_WALLET","TOKE")).applet_enabled,false);});
+test("Database failure propagates",async()=>{const r=createAppletRegistry({execute:async()=>{throw Error("DATABASE_UNAVAILABLE");}});await assert.rejects(r.lookup("TEST_WALLET","TOKE"),/DATABASE_UNAVAILABLE/);});
