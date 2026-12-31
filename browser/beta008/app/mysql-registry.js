@@ -1,7 +1,12 @@
 'use strict';
 
+const { createAppletRegistry } = require('./applets/registry');
+
 function createRegistry(pool) {
+  const appletRegistry = createAppletRegistry(pool);
   return {
+    lookupApplet: (wallet, appletCode) => appletRegistry.lookup(wallet, appletCode),
+
     async observe(wallet, balance) {
       if (balance.verified !== true) return null;
       const db = await pool.getConnection();

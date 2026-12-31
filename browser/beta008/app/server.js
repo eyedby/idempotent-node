@@ -4,6 +4,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const {randomBytes,createHash,createHmac,createPublicKey,verify,timingSafeEqual}=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
 const {checkAmokBalance,isSolanaAddress}=require('./amok-balance');
+const {evaluatePermission}=require('./applets/permissions');
 const extensionOrigin=require('./extension-origin.json').origin;
 const codespaceName=process.env.IDEMPOTENT_TEST_CODESPACE_NAME||'example-codespace';
 if(!/^[a-z0-9-]+$/.test(codespaceName))throw Error('INVALID_CODESPACE_NAME');
@@ -38,6 +39,7 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,wa
  async function balance(s){if(!amokMint)return {verified:false,eligible:false,reason:'AMOK_MINT_NOT_CONFIGURED'};const b=await balanceCheck({owner:s.wallet,mint:amokMint,rpc,decimals:amokDecimals,program:amokProgram??(amokMint===require('./token-config.json').amok_mint?require('./token-config.json').amok_program:undefined)});return {verified:b.verified===true,eligible:b.verified===true&&b.eligible===true,reason:b.reason||(b.eligible?'AMOK_HELD':'AMOK_NOT_HELD')};}
  const assets={'/':['index.html','text/html; charset=utf-8'],'/connect.js':['connect.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
  const directRoutes=new Map([['/api/browser/pair/create','/api/pair/create'],['/api/browser/pair/claim','/api/pair/claim'],['/api/browser/pair/cancel','/api/pair/cancel'],['/api/browser/status','/api/status'],['/api/browser/gateway','/api/gateway'],['/api/browser/logout','/api/logout']]);
+ directRoutes.set('/api/browser/applets/open','/api/applets/open');
  const websiteRoutes=new Set(['/api/challenge','/api/authenticate',...directRoutes.keys()]);
  const extensionRoutes=new Set(['/api/pair/create','/api/pair/poll','/api/pair/claim','/api/pair/cancel','/api/status','/api/gateway','/api/archive','/api/logout']);
  const server=http.createServer(async(req,res)=>{
@@ -110,6 +112,16 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,wa
     }
     else {const ts=now();const lock=run('UPDATE sessions SET checked_at=? WHERE token_hash=? AND checked_at<=? AND expires>?',ts,s.token_hash,ts-3000,ts);if(lock.changes!==1)return finish(429,{ok:false,reason:'WAIT_BEFORE_RECHECK'});const b=await balance(s);const current=session(req,channel);if(!current)return finish(403,{ok:false,reason:'SESSION_EXPIRED'});
      if(route==='/api/archive')out=b.eligible?status(200,'ARCHIVE_HANDOFF',{url:'https://idempotent.ar.io/'}):status(403,b.reason);
+     else if(route==="/api/applets/open"){
+       if(typeof body.applet_code!=="string"||!/^[A-Z0-9_]{1,32}$/.test(body.applet_code)||/\s/.test(body.applet_code))return finish(400,{ok:false,reason:"INVALID_APPLET_CODE"});
+       if(b.verified!==true||b.eligible!==true)return finish(403,{ok:false,reason:b.reason});
+       if(typeof walletRegistry?.lookupApplet!=="function")return finish(503,{ok:false,reason:"REGISTRY_UNAVAILABLE"});
+       const record=await walletRegistry.lookupApplet(s.wallet,body.applet_code);
+       if(!session(req,channel))return finish(403,{ok:false,reason:"SESSION_EXPIRED"});
+       if(record===null)return finish(403,{ok:false,reason:"APPLET_REGISTRATION_NOT_FOUND",applet_code:body.applet_code,applet_permitted:false,action_permitted:false});
+       const permission=evaluatePermission({...record,amok_verified:b.verified,amok_eligible:b.eligible===true&&record?.amok_status==="eligible"});
+       out=status(permission.permitted?200:403,permission.reason,{applet_code:body.applet_code,applet_permitted:permission.permitted,action_permitted:false});
+     }
      else {
         let registry=null;
         if(walletRegistry && b.verified===true){
