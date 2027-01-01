@@ -86,7 +86,8 @@ test('Rewritten origin completes signed wallet session', async t=>{
 
 test('Hosted preview: strict origin and authenticated session',async t=>{
  const url='https://example.preview.c37.airoapp.ai/connect/',host=new URL(url).host,origin=new URL(url).origin;
- const f=await fixture(t,{publicUrl:url,hostedPreviewUrl:url,amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),gatewayFetch:async()=>{throw Error('unexpected gateway call');}});
+ let writes=0;
+ const f=await fixture(t,{walletRegistry:{observe:async()=>{writes++;throw Error("UNEXPECTED_PREVIEW_WRITE");}},publicUrl:url,hostedPreviewUrl:url,amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),gatewayFetch:async()=>{throw Error('unexpected gateway call');}});
  assert.throws(()=>createService({publicUrl:'https://evil.invalid/connect/',hostedPreviewUrl:'https://evil.invalid/connect/',dbFile:':memory:'}),/INVALID_HOSTED_PREVIEW_URL/);
  const h=await f.call('/health',undefined,{method:'GET',host:'localhost:20010'});
  assert.equal(h.status,200);
@@ -105,6 +106,9 @@ test('Hosted preview: strict origin and authenticated session',async t=>{
  assert.equal(r.status,200);
  const auth={...b,token:r.json.token};
  const status=await f.call('/api/browser/status',{},auth);
+ assert.equal(status.status,200);
+ assert.equal(writes,0);
+ assert.equal(status.json.registry,null);
  assert.equal(status.json.amok_eligible,true);
  assert.equal(status.json.action_permitted,false);
  assert.equal((await f.call('/api/browser/gateway',{},auth)).json.reason,'PRIVATE_GATEWAY_NOT_CONFIGURED');

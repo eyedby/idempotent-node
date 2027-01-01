@@ -2,12 +2,13 @@
 
 const { createAppletRegistry } = require('./applets/registry');
 
-function createRegistry(pool) {
+function createRegistry(pool, { readOnly = false } = {}) {
   const appletRegistry = createAppletRegistry(pool);
   return {
     lookupApplet: (wallet, appletCode) => appletRegistry.lookup(wallet, appletCode),
 
     async observe(wallet, balance) {
+      if (readOnly) throw Error("REGISTRY_READ_ONLY");
       if (balance.verified !== true) return null;
       const db = await pool.getConnection();
       try {
@@ -82,7 +83,7 @@ function databaseConfig(env = process.env) {
 function fromEnvironment() {
   const config = databaseConfig();
   if (config === null) return null;
-  return createRegistry(require("mysql2/promise").createPool(config));
+  return createRegistry(require("mysql2/promise").createPool(config), { readOnly: Boolean(process.env.GODADDY_PREVIEW_URL) });
 }
 
 module.exports = { createRegistry, fromEnvironment, databaseConfig };
