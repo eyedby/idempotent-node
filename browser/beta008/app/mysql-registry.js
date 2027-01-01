@@ -52,28 +52,37 @@ function createRegistry(pool) {
   };
 }
 
-function fromEnvironment() {
-  if (process.env.IDEMPOTENT_MYSQL !== '1') return null;
-
-  if (!process.env.IDEMPOTENT_DB_PASSWORD)
-    throw Error('DB_PASSWORD_REQUIRED');
-
-  const port = Number(process.env.IDEMPOTENT_DB_PORT || 3306);
-
+function databaseConfig(env = process.env) {
+  if (env.IDEMPOTENT_MYSQL !== "1") return null;
+  const mode = env.IDEMPOTENT_DB_MODE ?? "local";
+  if (!["local", "hosted"].includes(mode))
+    throw Error("INVALID_DB_MODE");
+  const hosted = mode === "hosted";
+  const port = Number((hosted ? env.DB_PORT : env.IDEMPOTENT_DB_PORT) ?? 3306);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw Error('INVALID_DB_PORT');
-
-  const pool = require('mysql2/promise').createPool({
-    host: '127.0.0.1',
+    throw Error("INVALID_DB_PORT");
+  const config = {
+    host: hosted ? env.DB_HOST : "127.0.0.1",
     port,
-    user: 'idempotent_app',
-    database: 'd9_supabase',
-    password: process.env.IDEMPOTENT_DB_PASSWORD,
+    user: hosted ? env.DB_USER : "idempotent_app",
+    database: hosted ? env.DB_NAME : "d9_supabase",
+    password: hosted ? env.DB_PASSWORD : env.IDEMPOTENT_DB_PASSWORD,
     connectionLimit: 4,
     connectTimeout: 5000
-  });
-
-  return createRegistry(pool);
+  };
+  if (!config.password) throw Error("DB_PASSWORD_REQUIRED");
+  if (hosted) {
+    if (![config.host, config.user, config.database].every(v => typeof v === "string" && v.trim()))
+      throw Error("HOSTED_DB_CONFIG_REQUIRED");
+    config.ssl = { rejectUnauthorized: true };
+  }
+  return config;
 }
 
-module.exports = { createRegistry, fromEnvironment };
+function fromEnvironment() {
+  const config = databaseConfig();
+  if (config === null) return null;
+  return createRegistry(require("mysql2/promise").createPool(config));
+}
+
+module.exports = { createRegistry, fromEnvironment, databaseConfig };

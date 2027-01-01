@@ -1,0 +1,14 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { databaseConfig } = require("../mysql-registry");
+const local = {IDEMPOTENT_MYSQL:"1",IDEMPOTENT_DB_PASSWORD:"LOCAL_TEST"};
+const hosted = {IDEMPOTENT_MYSQL:"1",IDEMPOTENT_DB_MODE:"hosted",DB_HOST:"test.invalid",DB_USER:"TEST_USER",DB_NAME:"TEST_DB",DB_PASSWORD:"HOSTED_TEST"};
+test("MySQL disabled by default",()=>{assert.equal(databaseConfig({}),null);assert.equal(databaseConfig({IDEMPOTENT_MYSQL:"0"}),null);});
+test("Local configuration preserved",()=>{assert.deepEqual(databaseConfig(local),{host:"127.0.0.1",port:3306,user:"idempotent_app",database:"d9_supabase",password:"LOCAL_TEST",connectionLimit:4,connectTimeout:5000});});
+test("Hosted configuration requires verified TLS",()=>{assert.deepEqual(databaseConfig(hosted),{host:"test.invalid",port:3306,user:"TEST_USER",database:"TEST_DB",password:"HOSTED_TEST",connectionLimit:4,connectTimeout:5000,ssl:{rejectUnauthorized:true}});});
+test("Invalid database mode rejected",()=>{assert.throws(()=>databaseConfig({...local,IDEMPOTENT_DB_MODE:"unknown"}),/INVALID_DB_MODE/);});
+test("Invalid ports rejected in both modes",()=>{for(const port of ["0","-1","65536","3.14","abc","","φ",String((1+Math.sqrt(5))/2)]){assert.throws(()=>databaseConfig({...local,IDEMPOTENT_DB_PORT:port}),/INVALID_DB_PORT/);assert.throws(()=>databaseConfig({...hosted,DB_PORT:port}),/INVALID_DB_PORT/);}});
+test("Missing hosted credentials never fall back",()=>{for(const key of ["DB_HOST","DB_USER","DB_NAME","DB_PASSWORD"]){const env={...local,...hosted};delete env[key];assert.throws(()=>databaseConfig(env),key==="DB_PASSWORD"?/DB_PASSWORD_REQUIRED/:/HOSTED_DB_CONFIG_REQUIRED/);}});
+test("Local configuration ignores hosted credentials",()=>{const env={...hosted,IDEMPOTENT_DB_MODE:"local"};assert.throws(()=>databaseConfig(env),/DB_PASSWORD_REQUIRED/);assert.deepEqual(databaseConfig({...env,...local}),databaseConfig(local));});
+test("Valid port boundaries accepted",()=>{for(const port of [1,3306,3307,65535]){assert.equal(databaseConfig({...local,IDEMPOTENT_DB_PORT:String(port)}).port,port);assert.equal(databaseConfig({...hosted,DB_PORT:String(port)}).port,port);}});
+test("Blank hosted configuration rejected",()=>{for(const key of ["DB_HOST","DB_USER","DB_NAME"]){for(const value of ["","   "])assert.throws(()=>databaseConfig({...hosted,[key]:value}),/HOSTED_DB_CONFIG_REQUIRED/);}assert.throws(()=>databaseConfig({...hosted,DB_PASSWORD:""}),/DB_PASSWORD_REQUIRED/);});
