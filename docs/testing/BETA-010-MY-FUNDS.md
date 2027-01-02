@@ -44,3 +44,27 @@ Baseline commit: 6db7f4d
 - No credentials recorded in documentation.
 - Preserve previous testing records and archives.
 - Fail closed when verification is unavailable.
+
+## Secure database connectivity — 2027-01-02
+
+- Direct remote MySQL TLS handshake: FAILED (HANDSHAKE_NO_SSL_SUPPORT).
+- Direct connection without TLS was not attempted.
+- SSH host identity and key authentication: PASS.
+- Encrypted localhost SSH forwarding: PASS.
+- Initial tunnel became unresponsive.
+- Tunnel restarted with keepalive monitoring and diagnostic logging.
+- Three consecutive MySQL connection tests: PASS.
+- Live TOKE applet registry lookup: PASS.
+- Live three-table registry reconciliation: PASS.
+- Existing registry and permission engine integration: PASS.
+- Authorization result: permitted=false, reason=APPLET_DISABLED.
+- AMOK verification input simulated for isolated permission test.
+- No database records or permissions modified.
+- No application code modified.
+
+### Outstanding
+
+- Full authenticated browser-to-server applet authorization.
+- Long-term SSH tunnel stability.
+- Remove temporary remote MySQL IP authorization.
+- Initial 5 TOKE distribution remains unimplemented.
