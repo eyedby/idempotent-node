@@ -68,3 +68,41 @@ Baseline commit: 6db7f4d
 - Long-term SSH tunnel stability.
 - Remove temporary remote MySQL IP authorization.
 - Initial 5 TOKE distribution remains unimplemented.
+
+## BETA 010 — Live testing completed 2027-01-02
+
+- Automated tests: 77 passed, 0 failed.
+- Independent read-only registry safeguards implemented.
+- Code checkpoint: 248bb64.
+- SSH tunnel survived application interruption.
+- Application restarted successfully in read-only registry mode.
+
+### TEST 07 — PASS
+
+- Live Phantom wallet authentication successful.
+- AMOK credential verified.
+- Authenticated TOKE applet request submitted.
+- HTTP 403 returned as expected.
+- Authorization reason: APPLET_DISABLED.
+- Public IDEMPOTENT gateway: HTTP 200.
+- AMOK eligibility does not override applet restrictions.
+
+### TEST 08 — PASS
+
+Post-test database inspection matched original state:
+
+- AMOK status: eligible.
+- Account status: active.
+- Applet code: TOKE.
+- Applet enabled: 0.
+- Permission status: pending.
+- All five inspected fields unchanged.
+
+### Remaining milestones
+
+- Live granted-access authorization test.
+- Initial 5 TOKE allocation.
+- Long-term SSH tunnel stability.
+- Remove temporary remote MySQL IP authorization.
+- Private AR.IO gateway deployment deferred.
+
