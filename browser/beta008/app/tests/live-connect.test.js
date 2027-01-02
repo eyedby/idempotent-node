@@ -143,3 +143,53 @@ test("Applet refuses unverified AMOK credential",async t=>{let calls=0;const f=a
 test("Applet registry uses authenticated wallet despite spoofed body",async t=>{let observed=null;const f=await fixture(t,{amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),walletRegistry:{lookupApplet:async(address)=>{observed=address;return null;}}});const {w,s}=await connectedBrowser(f);const other=wallet().address;const r=await f.call("/api/browser/applets/open",{applet_code:"TOKE",wallet:other,wallet_address:other},{origin:web,token:s.token});assert.equal(r.status,403);assert.equal(observed,w.address);assert.notEqual(observed,other);assert.notEqual(r.json.action_permitted,true);});
 
 test("Applet refuses session expired during registry lookup",async t=>{const f=await fixture(t,{amokMint:wallet().address,balanceCheck:async()=>({verified:true,eligible:true}),walletRegistry:{lookupApplet:async()=>{f.advance(86400000);return {amok_status:"eligible",account_status:"active",applet_code:"TOKE",applet_enabled:true,permission_status:"granted"};}}});const {s}=await connectedBrowser(f);const r=await f.call("/api/browser/applets/open",{applet_code:"TOKE"},{origin:web,token:s.token});assert.equal(r.status,403);assert.equal(r.json.reason,"SESSION_EXPIRED");assert.notEqual(r.json.applet_permitted,true);assert.notEqual(r.json.action_permitted,true);});
+
+test("Read-only registry permits authentication and applet lookup without registration writes",async t=>{
+  let writes=0,lookups=0;
+  const f=await fixture(t,{
+    amokMint:wallet().address,
+    balanceCheck:async()=>({verified:true,eligible:true}),
+    walletRegistry:{
+      readOnly:true,
+      observe:async()=>{writes++;throw Error("UNEXPECTED_WRITE");},
+      lookupApplet:async()=>{
+        lookups++;
+        return {amok_status:"eligible",account_status:"active",applet_code:"TOKE",applet_enabled:false,permission_status:"pending"};
+      }
+    }
+  });
+  const {s}=await connectedBrowser(f);
+  const r=await f.call("/api/browser/status",{},{origin:web,token:s.token});
+  assert.equal(r.status,200);
+  assert.equal(r.json.amok_verified,true);
+  assert.equal(r.json.amok_eligible,true);
+  f.advance(3001);
+  const a=await f.call("/api/browser/applets/open",{applet_code:"TOKE"},{origin:web,token:s.token});
+  assert.equal(a.status,403);
+  assert.equal(a.json.reason,"APPLET_DISABLED");
+  assert.equal(a.json.applet_permitted,false);
+  assert.equal(a.json.action_permitted,false);
+  assert.equal(writes,0);
+  assert.equal(lookups,1);
+});
+
+test("Normal registry mode preserves authenticated registration",async t=>{
+  let writes=0;
+  const f=await fixture(t,{
+    amokMint:wallet().address,
+    balanceCheck:async()=>({verified:true,eligible:true}),
+    walletRegistry:{
+      readOnly:false,
+      observe:async()=>{
+        writes++;
+        return {recorded:true};
+      }
+    }
+  });
+  const {s}=await connectedBrowser(f);
+  const r=await f.call("/api/browser/status",{},{origin:web,token:s.token});
+  assert.equal(r.status,200);
+  assert.equal(r.json.amok_eligible,true);
+  assert.equal(r.json.registry.recorded,true);
+  assert.equal(writes,1);
+});

@@ -124,7 +124,7 @@ function createService({publicUrl='https://beta.keepaion.com/connect/',dbFile,wa
      }
      else {
         let registry=null;
-        if(!hostedPreview && walletRegistry && b.verified===true){
+        if(!hostedPreview && walletRegistry && walletRegistry.readOnly!==true && b.verified===true){
           try{
             registry=await walletRegistry.observe(s.wallet,b);
           }catch(err){
